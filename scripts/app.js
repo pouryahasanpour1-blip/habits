@@ -322,6 +322,7 @@ document.addEventListener('click',e=>{
  if(t.closest('[data-fz]')){toggleFreeze();return}
  if(el=t.closest('[data-th]')){D.set.theme=el.dataset.th;save();applyTheme();render();return}
  if(t.closest('[data-notif]')){toggleNotif();return}
+ if(t.closest('[data-oq]')){D.set.oq=D.set.oq===false;save();render();if(D.set.oq)openQuote();return}
  if(t.closest('[data-nudge]')){D.set.nudge=!D.set.nudge;save();render();return}
  if(el=t.closest('[data-focus]')){showFocus(el.dataset.focus);return}
  if(t.closest('[data-fclose]')){closeFocus();return}
@@ -734,16 +735,56 @@ function vSet(){
  return '<div class="hd"><div class="ttl"><h1>تنظیمات</h1></div></div>'
  +'<div class="prof"><span class="av num">'+lv+'</span><div class="pi"><b>سطح '+lv+'</b><span class="num">'+xp+' امتیاز · '+nb+' نشان · '+Math.max(0,hi-xp)+' امتیاز تا سطح بعد</span><div class="bar"><i style="width:'+(p*100).toFixed(1)+'%"></i></div></div></div>'
  +'<div class="gt">ظاهر</div><div class="grp">'+srow('🌗','b','حالت نمایش','',modeSeg)+srow('🧩','t','سبک آیکن عادت‌ها','',icoSeg)+'<div class="rw2 wr"><span class="ico">'+uiIcon('🎨')+'</span><div class="tx"><b>رنگ اصلی</b></div>'+themes+'</div></div>'
- +'<div class="gt">یادآوری‌ها</div><div class="grp">'+srow('🔔','t','اعلان مرورگر','فقط وقتی برنامه باز یا در پس‌زمینه‌ی مرورگر است',sw('data-notif',D.set.notif,'اعلان'))+srow('🌙','b','یادآور شبانه','اگر عادتی ناتمام ماند',sw('data-nudge',D.set.nudge,'یادآور شبانه'))+(D.set.nudge?srow('⏰','g','ساعت یادآور','','<input type="time" id="nt" aria-label="ساعت یادآور شبانه" value="'+D.set.nudgeT+'">'):'')+'</div>'
+ +'<div class="gt">یادآوری‌ها</div><div class="grp">'+srow('🔔','t','اعلان مرورگر','فقط وقتی برنامه باز یا در پس‌زمینه‌ی مرورگر است',sw('data-notif',D.set.notif,'اعلان'))+srow('level','y','جمله‌ی انگیزشی','هنگام باز کردن برنامه',sw('data-oq',D.set.oq!==false,'جمله‌ی انگیزشی'))+srow('🌙','b','یادآور شبانه','اگر عادتی ناتمام ماند',sw('data-nudge',D.set.nudge,'یادآور شبانه'))+(D.set.nudge?srow('⏰','g','ساعت یادآور','','<input type="time" id="nt" aria-label="ساعت یادآور شبانه" value="'+D.set.nudgeT+'">'):'')+'</div>'
  +'<div class="gt">بازخورد</div><div class="grp">'+srow('📳','g','لرزش','',sw('data-vib',D.set.vib,'لرزش'))+srow('🔊','g','صدا','موقع کامل شدن عادت',sw('data-snd',D.set.snd,'صدا'))+'</div>'
  +(window.HabitSync?HabitSync.settingsHTML():'')
  +'<div class="gt">داده‌ها</div><div class="grp">'+sbtn('💾','t','ذخیره‌ی بکاپ','فایل کامل برای نگهداری','data-bk')+sbtn('📥','t','بازیابی از بکاپ','','data-rs')+sbtn('📊','b','خروجی CSV','برای اکسل و گوگل‌شیت','data-csv')+sbtn('📤','b','واردکردن CSV','با همان قالب خروجی','data-csvin')+'</div>'
  +'<div class="gt">پاک‌سازی</div><div class="grp"><button class="rw2 dng" data-wipe="1"><span class="ico r">'+uiIcon('🗑')+'</span><div class="tx"><b>پاک کردن همه‌ی داده‌ها</b><small>این کار برگشت‌پذیر نیست</small></div></button></div>'
  +'<input type="file" id="rsf" accept=".json,application/json" hidden><input type="file" id="csvf" accept=".csv,text/csv" hidden>'
- +'<div class="ver">عادت‌ها · نسخه‌ی <span dir="ltr">1.4.0</span></div>'}
+ +'<div class="ver">عادت‌ها · نسخه‌ی <span dir="ltr">1.4.1</span></div>'}
 if(window.matchMedia)try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if((D.set.mode||'dark')==='auto')applyTheme()})}catch(e){}
 
+
+/* ---------- جمله‌ی انگیزشی هنگام باز شدن ---------- */
+const OPENQ=[
+['تا رنج نبری، گنج میسر نشود.','سعدی'],
+['توانا بود هر که دانا بود / ز دانش دل پیر برنا بود','فردوسی'],
+['ز کوشش به هر چیز خواهی رسید / به هر کار، کوشش بباید کشید','فردوسی'],
+['چو کوشش نباشد، تن زورمند / نیارد سرِ کامجویی به بند','فردوسی'],
+['رهرو آن نیست که گه تند و گهی خسته رود / رهرو آن است که آهسته و پیوسته رود','سعدی'],
+['قطره‌قطره جمع گردد، وانگهی دریا شود.','ضرب‌المثل'],
+['ما همان چیزی هستیم که بارها انجامش می‌دهیم.','ویل دورانت'],
+['لازم نیست عالی باشی تا شروع کنی؛ باید شروع کنی تا عالی شوی.','زیگ زیگلار'],
+['انگیزه شروعت می‌کند، عادت نگهت می‌دارد.','جیم رون'],
+['امروز همان روزی است که دیروز نگرانش بودی؛ ببین که از پسش برمی‌آیی.',''],
+['یک درصد بهتر در روز، یعنی ۳۷ برابر بهتر در یک سال.','جیمز کلیر'],
+['تو به سطح هدف‌هایت نمی‌رسی؛ به سطح سیستم‌هایت سقوط می‌کنی.','جیمز کلیر'],
+['زنجیره را نشکن. فقط امروز را تیک بزن.',''],
+['کار کوچکی که انجام شود، بهتر از کار بزرگی است که فقط برنامه‌اش ریخته شود.',''],
+['نظم یعنی انتخاب بین چیزی که الان می‌خواهی و چیزی که بیشتر می‌خواهی.',''],
+['هر بار که عادتی را انجام می‌دهی، به آدمی که می‌خواهی باشی رأی می‌دهی.','جیمز کلیر'],
+['سختیِ امروز، قدرتِ فرداست.',''],
+['آهسته رفتن عیبی ندارد؛ ایستادن عیب دارد.',''],
+['اگر امروز کم داری، کم انجام بده؛ ولی انجام بده.',''],
+['هیچ‌کس با یک روز ورزش قوی نشد، و هیچ‌کس با یک روز تنبلی شکست نخورد. تکرار مهم است.',''],
+['بیدار شو، نفس بکش، شروع کن.',''],
+['هر که را صبر نیست، حکمت نیست.','سعدی'],
+['دیر آمدن بهتر از هرگز نیامدن است؛ امروز برگرد.',''],
+['تو مجبور نیستی همه‌چیز را امروز درست کنی؛ فقط یک قدم.','']];
+function openQuote(){
+ if(D.set.oq===false)return;
+ let bag=[];try{bag=JSON.parse(localStorage.getItem('habit-oq-bag')||'[]')}catch(e){}
+ bag=bag.filter(i=>i>=0&&i<OPENQ.length);
+ if(!bag.length){bag=OPENQ.map((_,i)=>i);for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}}
+ const k=bag.pop();try{localStorage.setItem('habit-oq-bag',JSON.stringify(bag))}catch(e){}
+ const q=OPENQ[k],H_=new Date().getHours(),gr=H_<5?'شب بخیر':H_<12?'صبح بخیر':H_<17?'روز بخیر':'عصر بخیر';
+ const lines=q[0].split(' / ').map(esc).join('<br>');
+ const c=$('#cheer');c.style.setProperty('--c','var(--prog)');c.style.setProperty('--d','6.5s');
+ c.innerHTML='<div class="chc oq"><span class="chb">'+uiIcon('level')+'</span><div class="cht"><div class="cht1"><b>'+gr+'</b></div><p class="cht2 oqt">'+lines+'</p>'+(q[1]?'<p class="oqa">— '+esc(q[1])+'</p>':'')+'</div><span class="chw"><i class="chm"></i></span></div>';
+ c.classList.add('on');clearTimeout(cheerT);cheerT=setTimeout(hideCheer,6500)}
+let oqHid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)oqHid=Date.now();else if(oqHid&&Date.now()-oqHid>30*60e3){oqHid=0;setTimeout(openQuote,500)}});
 applyTheme();checkBadges(true);render();setTimeout(tick,1500);
+setTimeout(openQuote,700);
 
 window.__app={D:()=>D,R:R,render:render,save:save,toast:toast,esc:esc,uiIcon:uiIcon,jl:jl,WD:WD,wd:wd,todayIso:todayIso,
  setD:o=>{D=norm(o);applyTheme();checkBadges(true);if(!R.sheet)render()},norm:norm,seed:seed,key:KEY};

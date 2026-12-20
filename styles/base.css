@@ -295,3 +295,7 @@ html[data-mode=light] .row{box-shadow:0 1px 0 rgba(16,21,28,.05)}
 .mseg button{padding:7px 9px;font-size:var(--fs-1);font-weight:var(--fw-b);border-radius:9px;color:var(--mu)}
 .mseg button.on{background:var(--y);color:#111}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#cheer .oq .oqt{line-height:1.9}
+#cheer .oq .oqa{margin:4px 0 0;font-size:var(--fs-1);opacity:.7}
+#cheer .oq .chb{color:#fff}
