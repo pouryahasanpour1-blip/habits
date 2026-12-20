@@ -1,3 +1,4 @@
+@font-face{font-family:Vazirmatn;src:url(../fonts/Vazirmatn.woff2) format("woff2");font-weight:100 900;font-display:swap}
 /* UI/UX Pro Max refresh — warm, quiet clay surfaces for a Persian habit app */
 :root {
   color-scheme: light;
@@ -68,7 +69,7 @@ html, body {
   background: var(--page);
   background-attachment: fixed;
   color: var(--tx);
-  font-family: "Noto Sans Arabic", Tahoma, "Segoe UI", sans-serif;
+  font-family: "Noto Sans Arabic", Vazirmatn, Tahoma, "Segoe UI", sans-serif;
   direction: rtl;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -731,3 +732,55 @@ html[data-palette="bee"] .moods button { color: var(--g); }
 html[data-palette="bee"] .moods button.on { color: var(--t); border-color: var(--t); }
 html[data-palette="bee"] .mood-svg { width: 26px; height: 26px; display: block; }
 html[data-palette="bee"] .cem-ico { width: 54px; height: 54px; color: var(--y); }
+
+/* ---------- v1.3: weekly review, quit-habit savings, sync, share card ---------- */
+.rvc{display:flex;align-items:center;gap:12px;background:rgba(var(--yr),.12);border:1.5px solid rgba(var(--yr),.45);border-radius:18px;padding:12px 14px;margin-bottom:12px}
+.rvc .ico{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:rgba(var(--yr),.18);color:var(--y)}
+.rvc .ico .ui-ico{width:22px;height:22px}
+.rvc .tx{flex:1;min-width:0}
+.rvc .tx b{display:block;font-size:14.5px;font-weight:800}
+.rvc .tx small{display:block;color:var(--mu);font-size:12px;line-height:1.7}
+.rvc .mini{flex:none;white-space:nowrap}
+.rvx{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--mu);background:transparent}
+.rvx .ui-ico{width:16px;height:16px}
+.rvk{display:flex;gap:10px;flex:1;min-width:0}
+.rvk>div{flex:1;min-width:0;background:var(--s2);border-radius:16px;padding:10px 8px;text-align:center}
+.rvk b{display:block;font-size:22px;font-weight:800}
+.rvk span{display:block;font-size:11.5px;color:var(--mu);line-height:1.6}
+.rvh{font-size:14px!important;line-height:1.7;overflow-wrap:anywhere}
+.rvs{display:flex;flex-wrap:wrap;gap:8px}
+.chip2{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:7px 11px;border-radius:999px;background:var(--s2);border:1px solid var(--line);font-size:13px;font-weight:700}
+.chip2 .hico{width:18px;height:18px;color:var(--c)}
+.chip2 b{display:inline-flex;align-items:center;gap:3px;color:var(--y)}
+.chip2 .ui-ico{width:14px;height:14px}
+textarea.rvq{min-height:76px}
+.fhint{color:var(--mu);font-size:12.5px;line-height:1.9;margin:8px 2px 0}
+.bdh{color:var(--g);font-size:13px;line-height:1.9;margin:12px 2px 8px;text-align:center}
+.svl{display:flex;align-items:flex-start;gap:10px;background:rgba(var(--tr),.1);border:1px solid rgba(var(--tr),.35);border-radius:16px;padding:10px 12px;margin:10px 0}
+.svl .ico{flex:none;color:var(--t);margin-top:2px}
+.svl .ico .ui-ico{width:20px;height:20px}
+.svl b{display:block;font-size:14px;font-weight:800}
+.svl small{display:block;color:var(--mu);font-size:12px;line-height:1.8}
+.svt{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--t);margin:0 0 10px}
+.svt .ui-ico{width:18px;height:18px}
+.svr{display:flex;align-items:center;gap:10px;padding:8px 0}
+.svr+.svr{border-top:1px solid var(--line)}
+.svr .e{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center}
+.svr .m{flex:1;min-width:0}
+.svr .m b{display:block;font-size:14px}
+.svr .m small{display:block;color:var(--mu);font-size:11.5px;line-height:1.7}
+.svr .amt{flex:none;font-size:14px;white-space:nowrap}
+.sync-grp .syb{padding:4px 14px 14px}
+.sync-grp .syi{display:block;width:100%;margin:8px 0 0;text-align:left;font-size:14px}
+.sync-grp .two{margin-top:10px}
+.sync-grp .sye{overflow-wrap:anywhere;font-size:14px!important;text-align:right}
+.sync-grp .lnk{display:block;margin:10px auto 0;background:none;color:var(--mu);font-size:12.5px;text-decoration:underline}
+.symsg{color:var(--g);font-size:12.5px;line-height:1.8;margin:0;padding:0 14px 10px}
+.sysql{border-top:1px solid var(--line);padding:10px 14px 14px}
+.sysql summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--g);list-style-position:inside}
+.sysql pre{margin:10px 0;max-height:220px;overflow:auto;background:var(--s2);border-radius:12px;padding:10px;font-size:11px;line-height:1.6;white-space:pre;text-align:left;direction:ltr;font-family:ui-monospace,Menlo,Consolas,monospace}
+.shimg{display:block;width:auto;max-width:100%;max-height:58vh;aspect-ratio:9/16;margin:4px auto 0;border-radius:18px;border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.btn .ui-ico,.lbl .ui-ico{display:inline-block;width:18px;height:18px;vertical-align:-4px;margin-inline-end:6px}
+.lbl .ui-ico{width:15px;height:15px;vertical-align:-3px;color:var(--y)}
+.hl .ui-ico{display:inline-block}
+.sync-grp .syb>.btn{margin-top:10px}

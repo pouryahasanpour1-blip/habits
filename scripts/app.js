@@ -42,9 +42,9 @@ function seed(){const t=todayIso();const all=[0,1,2,3,4,5,6];return{v:1,habits:[
 logs:{},notes:{},set:{vib:true},timer:null}}
 let D;
 let memOnly=false;
-function norm(o){o.logs=o.logs||{};o.notes=o.notes||{};o.set=Object.assign({vib:true,theme:'gold',mode:'light',snd:true,notif:false,nudge:true,nudgeT:'21:00',ico:'normal'},o.set||{});o.frozen=o.frozen||{};o.sub=o.sub||{};o.chal=o.chal||[];o.badges=o.badges||{};o.cel=o.cel||{};o.stats=o.stats||{timerMin:0};o.habits.forEach(h=>{if(h.rm===undefined)h.rm='';delete h.lk});return o}
+function norm(o){o.logs=o.logs||{};o.notes=o.notes||{};o.set=Object.assign({vib:true,theme:'gold',mode:'light',snd:true,notif:false,nudge:true,nudgeT:'21:00',ico:'normal'},o.set||{});o.frozen=o.frozen||{};o.sub=o.sub||{};o.chal=o.chal||[];o.badges=o.badges||{};o.cel=o.cel||{};o.stats=o.stats||{timerMin:0};o.reviews=o.reviews||{};o.rvx=o.rvx||{};o.habits.forEach(h=>{if(h.rm===undefined)h.rm='';delete h.lk});return o}
 function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&Array.isArray(o.habits)){norm(o);const MC={'#ffd60a':'#ffd23f','#14d1c4':'#1fd1c1','#81d8d0':'#7ee8d2','#4fb3d9':'#5bc0ff','#c7c7cc':'#a9b4c8','#8e9aa6':'#7c8da6','#ffb800':'#ffb547','#f0f0f0':'#edeff3'};o.habits.forEach(h=>{if(MC[h.c])h.c=MC[h.c]});return o}}}catch(e){memOnly=true}return norm(seed())}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){if(!memOnly){memOnly=true;toast('حافظه‌ی مرورگر در دسترس نیست؛ داده‌ها بعد از بستن صفحه می‌روند.')}}}
+function save(){try{if(window.HabitSync)HabitSync.stamp(D)}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(D));if(window.HabitSync)HabitSync.schedule()}catch(e){if(!memOnly){memOnly=true;toast('حافظه‌ی مرورگر در دسترس نیست؛ داده‌ها بعد از بستن صفحه می‌روند.')}}}
 D=load();save();
 const R={tab:'home',sel:todayIso(),flt:'all',stF:null,stY:0,stM:0,sheet:null};
 {const j=jp(todayIso());R.stY=j[0];R.stM=j[1];R.hy=j[0]}
@@ -52,7 +52,8 @@ const R={tab:'home',sel:todayIso(),flt:'all',stF:null,stY:0,stM:0,sheet:null};
 const H=id=>D.habits.find(h=>h.id===id);
 const val=(id,d)=>(D.logs[d]&&D.logs[d][id])||0;
 function setVal(id,d,v){v=Math.max(0,Math.round(v*100)/100);if(!D.logs[d])D.logs[d]={};if(v)D.logs[d][id]=v;else delete D.logs[d][id];if(!Object.keys(D.logs[d]).length)delete D.logs[d];save();checkBadges()}
-const prog=(h,d)=>Math.min(1,val(h.id,d)/h.tg);
+const pv=(h,v)=>h.ty==='bad'?(v>0?0:1):Math.min(1,v/h.tg);
+const prog=(h,d)=>pv(h,val(h.id,d));
 const active=(h,d)=>h.days.includes(wd(d))&&d>=h.cr;
 function dayStat(d,hid){if(D.frozen[d])return{n:0,p:0,done:false,fz:true};const hs=hid?D.habits.filter(h=>h.id===hid):D.habits;const a=hs.filter(h=>active(h,d));if(!a.length)return{n:0,p:0,done:false};let s=0,all=true;a.forEach(h=>{const p=prog(h,d);s+=p;if(p<1)all=false});return{n:a.length,p:s/a.length,done:all}}
 const vib=()=>{if(D.set.vib&&navigator.vibrate)try{navigator.vibrate(12)}catch(e){}};
@@ -61,6 +62,7 @@ const vib=()=>{if(D.set.vib&&navigator.vibrate)try{navigator.vibrate(12)}catch(e
 function fmin(m){m=Math.round(m);if(m<60)return m+' دقیقه';const h=Math.floor(m/60),r=m%60;return h+' ساعت'+(r?' و '+r+' دقیقه':'')}
 function cp(v){const a=Math.abs(v);const t=x=>String(Math.round(x*10)/10);if(a>=1e9)return t(v/1e9)+' میلیارد';if(a>=1e6)return t(v/1e6)+' میلیون';if(a>=1e4)return t(v/1e3)+' هزار';return nf(v)}
 function valText(h,v,full){
+ if(h.ty==='bad')return v>0?'<span class="num">'+nf(v)+'</span> بار لغزش':'پاک';
  if(h.ty==='cnt'||h.ty==='chk')return '<span dir="ltr">'+nf(v)+'/'+nf(h.tg)+'</span>';
  if(h.ty==='min')return fmin(v)+' / '+fmin(h.tg);
  if(full)return '<span dir="ltr">'+nf(v)+' / '+nf(h.tg)+'</span>'+(h.u?' '+esc(h.u):'');return cp(v)+' / '+cp(h.tg)}
@@ -68,7 +70,7 @@ function ring(p,r){r=r||15;const C=2*Math.PI*r;return '<svg viewBox="0 0 36 36">
 const rg=(st,txt,extra)=>'<span class="rg'+(st.n&&st.p>=1?' full':'')+(st.n?'':' none')+(st.n&&st.p<=0?' z':'')+(extra||'')+'">'+ring(st.n?st.p:0)+'<b>'+txt+'</b></span>';
 function contrastInk(hex){let h=String(hex||'#000000').replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');const rgb=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));const lum=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];return lum>.179?'#0F172A':'#FFFDF8'}
 function rowHTML(h,v,interactive,sk){
-	const color=habitColor(h),p=Math.min(1,v/h.tg),ink=contrastInk(color);
+	const color=habitColor(h),p=pv(h,v),ink=contrastInk(color);
 	const content='<span class="ri">'+hi(h.e)+'</span><span class="rn">'+esc(h.n)+(sk>=2?' <em class="sk" dir="ltr">'+uiIcon('🔥')+' '+sk+'</em>':'')+'</span><span class="rv num">'+(p>=1?'✓ ':'')+valText(h,v)+'</span>';
 	const action=interactive?'<button type="button" class="rc lt" aria-label="ثبت مقدار برای '+esc(h.n)+'">'+content+'</button>':'<div class="rc lt">'+content+'</div>';
 	const more=interactive?'<button type="button" class="mb more-btn" data-more="'+h.id+'" aria-label="جزئیات عادت '+esc(h.n)+'">⋯</button>':'';
@@ -105,7 +107,7 @@ function vHome(){
  const avg=all.length?all.reduce((s,h)=>s+prog(h,sel),0)/all.length:0;
  let list=all.filter(h=>R.flt==='all'||(R.flt==='todo'?prog(h,sel)<1:prog(h,sel)>=1));
  list=list.filter(h=>prog(h,sel)<1).concat(list.filter(h=>prog(h,sel)>=1));
- const sks={};list.forEach(h=>{sks[h.id]=streaks(h.id).cur});
+ const sks={};list.forEach(h=>{sks[h.id]=streaks(h.id).cur});const rvc=reviewCard(T);
  let body;
  if(!D.habits.length)body='<div class="empty"><span class="em">'+uiIcon('🌱')+'</span>هنوز عادتی نساخته‌ای.<br><button class="btn" data-add="1" style="margin-top:12px">ساخت اولین عادت</button></div>';
  else if(!all.length)body='<div class="empty"><span class="em">'+uiIcon('🌙')+'</span>برای این روز عادتی برنامه‌ریزی نشده.</div>';
@@ -123,14 +125,14 @@ function vHome(){
  +'<div class="wk"><button data-wk="-1" aria-label="هفته قبل">›</button><span class="num">'+wj1[2]+' '+JM[wj1[1]-1]+' تا '+wj2[2]+' '+JM[wj2[1]-1]+'</span><button data-wk="1" aria-label="هفته بعد">‹</button></div>'
  +'<div class="strip" id="strip">'+strip+'</div>'
  +'<div class="sum"><div class="l"><span>'+(all.length?'<b class="num">'+doneN+'</b> از <b class="num">'+all.length+'</b> عادت کامل شد':'—')+'</span><b class="num">'+Math.round(avg*100)+'%'+'</b></div><div class="bar"><i style="width:'+(avg*100).toFixed(1)+'%"></i></div></div>'
- +nudge+tb+'<div>'+body+'</div>'+cuRow+fzRow}
+ +rvc+nudge+tb+'<div>'+body+'</div>'+cuRow+fzRow}
 
 function clock(ms){const s=Math.floor(ms/1000);return pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60)}
 
 /* stats */
 function monthDays(y,m){const a=[],L=jmLen(y,m);for(let d=1;d<=L;d++)a.push(fromJ(y,m,d));return a}
 function rate(hid,days){const T=todayIso();let s=0,c=0;days.forEach(d=>{if(d>T)return;const st=dayStat(d,hid);if(st.n){s+=st.p;c++}});return c?s/c:0}
-function streaks(hid){const T=todayIso();let start=T;D.habits.forEach(h=>{if(h.cr<start)start=h.cr});const lim=addDays(T,-1200);if(start<lim)start=lim;let d=start,best=0,cur=0,total=0;
+function streaks(hid,end){const T=end&&end<todayIso()?end:todayIso();let start=T;D.habits.forEach(h=>{if(h.cr<start)start=h.cr});const lim=addDays(T,-1200);if(start<lim)start=lim;let d=start,best=0,cur=0,total=0;
  while(d<=T){const st=dayStat(d,hid);if(st.n){if(st.done){cur++;total++;if(cur>best)best=cur}else if(d!==T)cur=0}d=addDays(d,1)}return{best:best,cur:cur,total:total}}
 function vStats(){
  const T=todayIso(),f=R.stF&&H(R.stF)?R.stF:null;R.stF=f;
@@ -161,11 +163,11 @@ function vStats(){
  +'<div class="stat"><span class="ic">'+uiIcon('🔥')+'</span><b class="num">'+sk.cur+'<small>روز</small></b><span>رکورد فعلی</span></div>'
  +'<div class="stat"><span class="ic">'+uiIcon('✅')+'</span><b class="num">'+perfect+'<small>روز</small></b><span>روز کامل در این ماه</span></div>'
  +'<div class="stat"><span class="ic">'+uiIcon('📅')+'</span><b class="num">'+sk.total+'<small>روز</small></b><span>مجموع روزهای کامل</span></div></div></div></div>'
- +heatCard(f)+'<div class="card"><h3>۷ روز اخیر</h3><div class="bars">'+wb+'</div></div>'+weekly+brk+bdgCard()}
+ +heatCard(f)+'<div class="card"><h3>۷ روز اخیر</h3><div class="bars">'+wb+'</div></div>'+weekly+reviewStatsCard()+savingsCard(f)+brk+bdgCard()}
 
 /* habits page */
 function sched(h){return h.days.length===7?'هر روز':h.days.map(i=>WS[i]).join('، ')}
-function tgText(h){if(h.ty==='chk')return h.st.length+' مرحله';return h.ty==='cnt'?nf(h.tg)+' بار':h.ty==='min'?fmin(h.tg):nf(h.tg)+(h.u?' '+h.u:'')}
+function tgText(h){if(h.ty==='bad'){const sv=savings(h);return 'ترک'+(sv&&sv.amt>0?' · '+uiIcon('💸')+' '+cp(sv.amt)+' تومان نگه داشتی':'')}if(h.ty==='chk')return h.st.length+' مرحله';return h.ty==='cnt'?nf(h.tg)+' بار':h.ty==='min'?fmin(h.tg):nf(h.tg)+(h.u?' '+h.u:'')}
 function sk2(h){return streaks(h.id).cur}
 function vHabits(){
  const items=D.habits.map(h=>'<div class="hl" role="group" aria-label="عادت '+esc(h.n)+'"><button type="button" class="hl-edit" data-edit="'+h.id+'" aria-label="ویرایش عادت '+esc(h.n)+'"><span class="e" style="background:'+hexA(habitColor(h),.18)+'">'+hi(h.e)+'</span><span class="m"><b>'+esc(h.n)+'</b><span class="num">'+tgText(h)+' · '+sched(h)+(h.rm?' · '+uiIcon('⏰')+' '+h.rm:'')+(sk2(h)>=2?' · '+uiIcon('🔥')+' '+sk2(h):'')+'</span></span></button><div class="mv"><button type="button" data-mv="'+h.id+':-1" aria-label="بالا">▲</button><button type="button" data-mv="'+h.id+':1" aria-label="پایین">▼</button></div></div>').join('');
@@ -196,8 +198,9 @@ function logSheet(id){
  if(h.ty==='chk'){chkSheet(h);return}
  const d=R.sel,v=val(id,d);
  let q;
- if(h.ty==='cnt')q=[-1,1,2,5];else if(h.ty==='min')q=[-5,5,10,15,30,60];else{const s=niceStep(h.tg);q=[-s,s,2*s,5*s,10*s]}
- const unit=h.ty==='min'?'دقیقه':h.ty==='amt'?(h.u||'مقدار'):'تعداد';
+ if(h.ty==='bad')q=[-1,1];else if(h.ty==='cnt')q=[-1,1,2,5];else if(h.ty==='min')q=[-5,5,10,15,30,60];else{const s=niceStep(h.tg);q=[-s,s,2*s,5*s,10*s]}
+ const unit=h.ty==='min'?'دقیقه':h.ty==='amt'?(h.u||'مقدار'):h.ty==='bad'?'تعداد لغزش':'تعداد';
+ const bad=h.ty==='bad'?'<p class="bdh">هر بار که لغزیدی، <b class="num">+1</b> بزن. روزی که لغزشی ثبت نشود، روز پاک حساب می‌شود.</p>'+saveLine(h):'';
  let timer='';
  if(h.ty==='min'){
   if(D.timer&&D.timer.id===id)timer='<div class="tm num" id="tmv">'+clock(Date.now()-D.timer.start)+'</div><button class="btn t blk" data-tstop="1">■ توقف و ثبت زمان</button>';
@@ -206,41 +209,42 @@ function logSheet(id){
  if(h.ty==='min'&&(!D.timer||D.timer.id===id))timer+='<button class="btn g blk" data-focus="'+id+'" style="margin-top:8px">'+uiIcon('🎯')+' حالت تمرکز</button>';
  openSheet('<div class="sh"><span class="e">'+hi(h.e)+'</span><div><b>'+esc(h.n)+'</b><span class="num">'+WD[wd(d)]+' '+jl(d)+'</span></div></div>'
  +'<div class="big">'+rowHTML(h,v,false)+'</div>'+(h.ty==='amt'?'<p class="num" style="text-align:center;color:var(--mu);font-size:13px;margin-top:10px">'+valText(h,v,true)+'</p>':'')
- +'<div class="qs">'+q.map(x=>'<button class="'+(x>0?'p':'m')+' num" data-dl="'+x+'">'+(x>0?'+':'−')+nf(Math.abs(x))+'</button>').join('')+'</div>'
+ +bad+'<div class="qs">'+q.map(x=>'<button class="'+(x>0?'p':'m')+' num" data-dl="'+x+'">'+(x>0?'+':'−')+nf(Math.abs(x))+'</button>').join('')+'</div>'
  +timer
  +'<div class="lbl">مقدار دلخواه ('+esc(unit)+')</div><div class="cus"><input id="cv" inputmode="decimal" placeholder="مثلاً 25" autocomplete="off"><button class="btn" data-cadd="1">افزودن</button><button class="btn g" data-cset="1">تنظیم روی</button></div>'
- +'<div class="two"><button class="btn g" data-edit="'+id+'">✎ ویرایش عادت</button><button class="btn r" data-zero="'+id+'">↺ صفر کردن</button></div>')}
+ +'<div class="two"><button class="btn g" data-edit="'+id+'">✎ ویرایش عادت</button><button class="btn r" data-zero="'+id+'">↺ صفر کردن</button></div>'+shareBtn(id))}
 function refreshLog(){if(R.sheet&&R.sheet.t==='log'){const y=$('#sheet').scrollTop;logSheet(R.sheet.id);$('#sheet').scrollTop=y}}
 
 /* ---------- edit sheet ---------- */
 let F=null;
-function newForm(){return{id:null,n:'',e:EMOJI[0],c:COLORS[1],ty:'cnt',tv:'',tu:'m',u:'',rm:'',st:'',days:[0,1,2,3,4,5,6]}}
-function formFrom(h){const f={id:h.id,n:h.n,e:h.e,c:h.c,ty:h.ty,u:h.u||'',days:h.days.slice(),rm:h.rm||'',st:(h.st||[]).join('\n'),tu:'m',tv:String(h.tg)};if(h.ty==='min'&&h.tg%60===0){f.tu='h';f.tv=String(h.tg/60)}return f}
-function sync(){if(!F||!$('#fn'))return;F.n=$('#fn').value;if($('#ft'))F.tv=$('#ft').value;if($('#fu'))F.u=$('#fu').value;if($('#fe')&&$('#fe').value.trim())F.e=Array.from($('#fe').value.trim())[0]||F.e;if($('#ftu'))F.tu=$('#ftu').value;if($('#fr'))F.rm=$('#fr').value;if($('#fst'))F.st=$('#fst').value}
+function newForm(){return{id:null,n:'',e:EMOJI[0],c:COLORS[1],ty:'cnt',tv:'',tu:'m',u:'',rm:'',st:'',cost:'',bcat:'',days:[0,1,2,3,4,5,6]}}
+function formFrom(h){const f={id:h.id,n:h.n,e:h.e,c:h.c,ty:h.ty,u:h.u||'',days:h.days.slice(),rm:h.rm||'',st:(h.st||[]).join('\n'),cost:h.cost?String(h.cost):'',bcat:h.bcat||'',tu:'m',tv:String(h.tg)};if(h.ty==='min'&&h.tg%60===0){f.tu='h';f.tv=String(h.tg/60)}return f}
+function sync(){if(!F||!$('#fn'))return;F.n=$('#fn').value;if($('#ft'))F.tv=$('#ft').value;if($('#fu'))F.u=$('#fu').value;if($('#fe')&&$('#fe').value.trim())F.e=Array.from($('#fe').value.trim())[0]||F.e;if($('#ftu'))F.tu=$('#ftu').value;if($('#fr'))F.rm=$('#fr').value;if($('#fst'))F.st=$('#fst').value;if($('#fcost'))F.cost=$('#fcost').value;if($('#fbc'))F.bcat=$('#fbc').value}
 function formSheet(){
  R.sheet={t:'form'};
  const em=EMOJI.slice();if(!em.includes(F.e))em.unshift(F.e);
  let tg;
  if(F.ty==='cnt')tg='<input id="ft" inputmode="decimal" placeholder="چند بار در روز؟ مثلاً 8" value="'+esc(F.tv)+'">';
  else if(F.ty==='min')tg='<div class="rw"><input id="ft" inputmode="decimal" placeholder="مدت هدف" value="'+esc(F.tv)+'"><select id="ftu"><option value="m"'+(F.tu==='m'?' selected':'')+'>دقیقه</option><option value="h"'+(F.tu==='h'?' selected':'')+'>ساعت</option></select></div>';
+ else if(F.ty==='bad')tg=badForm();
  else if(F.ty==='chk')tg='<textarea id="fst" placeholder="هر مرحله را در یک خط بنویس؛ مثلاً:&#10;مسواک&#10;آب خوردن&#10;کش‌وقوس" style="min-height:120px">'+esc(F.st||'')+'</textarea>';
  else tg='<div class="rw"><input id="ft" inputmode="decimal" placeholder="مقدار هدف" value="'+esc(F.tv)+'"><input id="fu" placeholder="واحد (تومان، صفحه…)" value="'+esc(F.u)+'"></div>';
  openSheet('<div class="sh"><span class="e">'+hi(F.e)+'</span><div><b>'+(F.id?'ویرایش عادت':'عادت جدید')+'</b></div></div>'
  +'<input id="fn" placeholder="اسم عادت" maxlength="40" value="'+esc(F.n)+'">'
  +'<div class="lbl">آیکن</div><div class="grid">'+em.map(e=>'<button type="button" data-fe="'+e+'" class="'+(F.e===e?'on':'')+'" aria-label="آیکن عادت: '+iconName(e)+'" title="'+iconName(e)+'">'+hi(e)+'</button>').join('')+'</div>'
  +'<div class="lbl">رنگ</div><div class="grid c">'+COLORS.map(c=>'<button data-fc="'+c+'" class="'+(F.c===c?'on':'')+'" style="background:'+c+'" aria-label="رنگ"></button>').join('')+'</div>'
- +'<div class="lbl">نوع هدف</div><div class="seg"><button data-ft="cnt" class="'+(F.ty==='cnt'?'on':'')+'">تعدادی</button><button data-ft="min" class="'+(F.ty==='min'?'on':'')+'">زمانی</button><button data-ft="amt" class="'+(F.ty==='amt'?'on':'')+'">مقداری</button><button data-ft="chk" class="'+(F.ty==='chk'?'on':'')+'">مراحل</button></div>'
- +'<div class="lbl">هدف روزانه</div>'+tg
+ +'<div class="lbl">نوع هدف</div><div class="seg"><button data-ft="cnt" class="'+(F.ty==='cnt'?'on':'')+'">تعدادی</button><button data-ft="min" class="'+(F.ty==='min'?'on':'')+'">زمانی</button><button data-ft="amt" class="'+(F.ty==='amt'?'on':'')+'">مقداری</button><button data-ft="chk" class="'+(F.ty==='chk'?'on':'')+'">مراحل</button><button data-ft="bad" class="'+(F.ty==='bad'?'on':'')+'">ترک</button></div>'
+ +'<div class="lbl">'+(F.ty==='bad'?'هزینه‌ی هر بار (اختیاری)':'هدف روزانه')+'</div>'+tg
  +'<div class="lbl">⏰ یادآور (اختیاری)</div><div class="rw"><input id="fr" type="time" value="'+esc(F.rm||'')+'"><button class="btn g" data-frc="1" style="flex:.5">حذف</button></div>'
  +'<div class="lbl">روزهای هفته</div><div class="dys">'+WS.map((w,i)=>'<button data-fd="'+i+'" class="'+(F.days.includes(i)?'on':'')+'" aria-label="'+WD[i]+'">'+w+'</button>').join('')+'</div>'
  +'<div class="two" style="margin-top:22px"><button class="btn blk" data-fsave="1">'+(F.id?'ذخیره‌ی تغییرات':'ساخت عادت')+'</button>'+(F.id?'<button class="btn r blk" data-fdel="1" style="flex:.55">حذف</button>':'')+'</div>')}
 function openForm(id){F=id?formFrom(H(id)):newForm();formSheet();if(!id)setTimeout(()=>{const n=$('#fn');if(n)n.focus()},300)}
 function saveForm(){
  sync();const name=F.n.trim();if(!name){toast('اسم عادت را بنویس');return}
- let t;if(F.ty==='chk'){const stp=F.st.split('\n').map(x=>x.trim()).filter(Boolean);if(!stp.length){toast('حداقل یک مرحله بنویس');return}t=stp.length;F._st=stp}else{t=num(F.tv);if(!(t>0)){toast('هدف روزانه باید عددی بزرگ‌تر از صفر باشد');return}}
+ let t;if(F.ty==='bad'){t=1;const cv=F.cost.trim()?num(F.cost):0;if(!(cv>=0)){toast('هزینه باید عدد باشد');return}F._cost=cv}else if(F.ty==='chk'){const stp=F.st.split('\n').map(x=>x.trim()).filter(Boolean);if(!stp.length){toast('حداقل یک مرحله بنویس');return}t=stp.length;F._st=stp}else{t=num(F.tv);if(!(t>0)){toast('هدف روزانه باید عددی بزرگ‌تر از صفر باشد');return}}
  if(F.ty==='min'&&F.tu==='h')t*=60;
  if(!F.days.length){toast('حداقل یک روز را انتخاب کن');return}
- const o={n:name,e:F.e,c:F.c,ty:F.ty,tg:t,u:F.ty==='amt'?F.u.trim():'',rm:F.rm||'',st:F.ty==='chk'?F._st:[],days:F.days.slice().sort()};
+ const o={n:name,e:F.e,c:F.c,ty:F.ty,tg:t,u:F.ty==='amt'?F.u.trim():'',rm:F.rm||'',st:F.ty==='chk'?F._st:[],cost:F.ty==='bad'?F._cost||0:0,bcat:F.ty==='bad'?F.bcat||'':'',days:F.days.slice().sort()};
  if(F.id){Object.assign(H(F.id),o)}
  else{const T=todayIso();D.habits.push(Object.assign({id:uid(),cr:R.sel<T?R.sel:T},o))}
  save();closeSheet();render();toast(F.id?'تغییرات ذخیره شد':'عادت ساخته شد')}
@@ -269,8 +273,8 @@ document.addEventListener('pointerdown',e=>{const r=e.target.closest('[data-row]
 
 let dg=null;
 function snapV(h,v,v0){const mx=Math.max(h.tg,v0);v=Math.max(0,Math.min(mx,v));if(h.ty==='cnt')return Math.round(v);if(h.ty==='min'){const st=h.tg>=60?5:1;return Math.min(mx,Math.round(v/st)*st)}const st=niceStep(h.tg);return Math.min(mx,Math.round(v/st)*st)}
-function paintRow(el,h,v){const p=Math.min(1,v/h.tg);el.querySelector('.fill').style.width=(p*100).toFixed(1)+'%';el.querySelectorAll('.rv').forEach(x=>{x.innerHTML=(p>=1?'✓ ':'')+valText(h,v)});el.classList.toggle('done',p>=1)}
-document.addEventListener('pointerdown',e=>{const r=e.target.closest('[data-row]');if(!r||e.target.closest('[data-more]'))return;const hh=H(r.dataset.row);if(!hh||hh.ty==='chk')return;dg={el:r,id:r.dataset.row,x:e.clientX,y:e.clientY,w:r.getBoundingClientRect().width,v0:val(r.dataset.row,R.sel),on:false,v:null,pid:e.pointerId}});
+function paintRow(el,h,v){const p=pv(h,v);el.querySelector('.fill').style.width=(p*100).toFixed(1)+'%';el.querySelectorAll('.rv').forEach(x=>{x.innerHTML=(p>=1?'✓ ':'')+valText(h,v)});el.classList.toggle('done',p>=1)}
+document.addEventListener('pointerdown',e=>{const r=e.target.closest('[data-row]');if(!r||e.target.closest('[data-more]'))return;const hh=H(r.dataset.row);if(!hh||hh.ty==='chk'||hh.ty==='bad')return;dg={el:r,id:r.dataset.row,x:e.clientX,y:e.clientY,w:r.getBoundingClientRect().width,v0:val(r.dataset.row,R.sel),on:false,v:null,pid:e.pointerId}});
 document.addEventListener('pointermove',e=>{if(!dg)return;const dx=e.clientX-dg.x,dy=e.clientY-dg.y;
  if(!dg.on){if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.3){dg.on=true;clearTimeout(lpT);lp=false;R.dragged=true;dg.el.classList.add('dg');try{dg.el.setPointerCapture(dg.pid)}catch(x){}}else return}
  const h=H(dg.id);if(!h)return;const nv=snapV(h,dg.v0+(-dx/dg.w)*h.tg,dg.v0);if(nv!==dg.v){dg.v=nv;paintRow(dg.el,h,nv);if(navigator.vibrate&&D.set.vib&&(h.ty==='cnt'||Math.abs(nv-dg.v0)%(h.tg/4)<1e-9))try{navigator.vibrate(5)}catch(x){}}});
@@ -328,6 +332,13 @@ document.addEventListener('click',e=>{
  if(el=t.closest('[data-ct]')){syncC();C.t=+el.dataset.ct;chalSheet();return}
  if(t.closest('[data-chsave]')){saveChal();return}
  if(t.closest('[data-chdel]')){const cid=C.id;askSheet('حذف چالش','این چالش حذف می‌شود. عادت و سوابقش سر جایشان می‌مانند.','حذف',()=>{D.chal=D.chal.filter(x=>x.id!==cid);save();closeSheet();render();toast('چالش حذف شد')});return}
+ if(el=t.closest('[data-rvopen]')){reviewSheet(el.dataset.rvopen||weekStart(todayIso()));return}
+ if(el=t.closest('[data-rvx]')){D.rvx[el.dataset.rvx]=1;save();render();toast('مرور این هفته پنهان شد');return}
+ if(t.closest('[data-rvsave]')){saveReview();return}
+ if(t.closest('[data-rvshare]')){shareReview(R.sheet&&R.sheet.ws);return}
+ if(el=t.closest('[data-share]')){shareHabit(el.dataset.share);return}
+ if(t.closest('[data-shgo]')){shareGo();return}
+ if(t.closest('[data-shdl]')){const s=R.share;if(s){dlFile(s.name,s.b,'image/png');toast('تصویر ذخیره شد')}return}
  /* log sheet */
  if(el=t.closest('[data-dl]')){const h=H(R.sheet.id),b4=val(h.id,R.sel);setVal(h.id,R.sel,b4+ +el.dataset.dl);vib();render();refreshLog();if(b4<h.tg&&val(h.id,R.sel)>=h.tg)cheer(h);checkAllDone();return}
  if(t.closest('[data-cadd]')||t.closest('[data-cset]')){const h=H(R.sheet.id);let v=num($('#cv').value);if(!isFinite(v)||v<0){toast('یک عدد معتبر وارد کن');return}const set=!!t.closest('[data-cset]'),b4=val(h.id,R.sel);setVal(h.id,R.sel,set?v:b4+v);vib();render();refreshLog();if(b4<h.tg&&val(h.id,R.sel)>=h.tg)cheer(h);checkAllDone();return}
@@ -380,7 +391,7 @@ const BADGES=[
 {id:'tm',e:'🎧',n:'متمرکز',d:'۶۰ دقیقه تایمر',f:c=>c.tm>=60},
 {id:'fz',e:'❄️',n:'هوشمند',d:'استفاده از فریز',f:c=>c.fz>=1},
 {id:'chal',e:'🥇',n:'قهرمان چالش',d:'پایان یک چالش',f:c=>c.chal>=1}];
-function bctx(){const sk=streaks(null);let comp=0;Object.keys(D.logs).forEach(d=>Object.keys(D.logs[d]).forEach(id=>{const h=H(id);if(h&&D.logs[d][id]>=h.tg)comp++}));return{best:sk.best,days:sk.total,comp:comp,hab:D.habits.length,notes:Object.keys(D.notes).length,tm:D.stats.timerMin||0,fz:Object.keys(D.frozen).length,chal:D.chal.filter(x=>x.done).length}}
+function bctx(){const sk=streaks(null);let comp=0;Object.keys(D.logs).forEach(d=>Object.keys(D.logs[d]).forEach(id=>{const h=H(id);if(h&&h.ty!=='bad'&&D.logs[d][id]>=h.tg)comp++}));return{best:sk.best,days:sk.total,comp:comp,hab:D.habits.length,notes:Object.keys(D.notes).length,tm:D.stats.timerMin||0,fz:Object.keys(D.frozen).length,chal:D.chal.filter(x=>x.done).length}}
 function checkBadges(silent){if(R.noChk)return;D.chal.forEach(ch=>{if(!ch.done&&chalCount(ch)>=ch.t){ch.done=todayIso();if(!silent)setTimeout(()=>celebrate('چالش «'+ch.n+'» تمام شد!'),900)}});const c=bctx();let n=0;BADGES.forEach(b=>{if(!D.badges[b.id]&&b.f(c)){D.badges[b.id]=todayIso();n++;if(!silent)setTimeout(()=>toast('نشان جدید: '+b.n),1700)}});const xp=c.comp*10+c.days*30+Math.floor(c.tm/10)+Object.keys(D.badges).length*50+D.chal.filter(x=>x.done).length*100,lv=Math.floor(Math.sqrt(xp/50))+1;D.stats.xp=xp;if(lv>(D.stats.lv||1)&&!silent)setTimeout(()=>{toast('سطح '+lv+' شد!');chime(true)},2600);D.stats.lv=lv;save()}
 function bdgCard(){const n=BADGES.filter(b=>D.badges[b.id]).length;return '<div class="card"><h3>نشان‌ها <span class="num" style="color:var(--mu);font-weight:600;font-size:13px">('+n+' از '+BADGES.length+')</span></h3><div class="bdg">'+BADGES.map(b=>'<div class="'+(D.badges[b.id]?'on':'')+'"><span>'+hi(b.e)+'</span><b>'+b.n+'</b><small>'+b.d+'</small></div>').join('')+'</div></div>'}
 /* ---------- celebration ---------- */
@@ -419,6 +430,7 @@ let motBag=[],motLast=-1,cheerT=null;
 function nextMot(){if(!motBag.length){motBag=MOTIV.map((_,i)=>i);for(let i=motBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[motBag[i],motBag[j]]=[motBag[j],motBag[i]]}if(motBag[motBag.length-1]===motLast){motBag.unshift(motBag.pop())}}motLast=motBag.pop();return MOTIV[motLast]}
 function hideCheer(){clearTimeout(cheerT);const c=$('#cheer');if(c)c.classList.remove('on')}
 function cheer(h){
+ if(h&&h.ty==='bad')return;
  const T=todayIso(),sk=R.sel===T?streaks(h.id).cur:0,msg=nextMot().replace(/\{n\}/g,h.n);
  const dir=[[-48,-32],[0,-54],[48,-32],[58,6],[46,42],[0,56],[-46,42],[-58,6]];
  const sp=dir.map((q,i)=>'<i style="--dx:'+q[0]+'px;--dy:'+q[1]+'px;animation-delay:'+(.18+i*.03).toFixed(2)+'s'+(i%2?';background:var(--y)':'')+'"></i>').join('');
@@ -428,10 +440,10 @@ function cheer(h){
 /* ---------- steps (multi-step habits) ---------- */
 function subOf(id,d){const h=H(id);return((D.sub[d]&&D.sub[d][id])||[]).filter(i=>h&&i<h.st.length)}
 function chkSheet(h){const d=R.sel,ck=subOf(h.id,d);
- openSheet('<div class="sh"><span class="e">'+hi(h.e)+'</span><div><b>'+esc(h.n)+'</b><span class="num">'+WD[wd(d)]+' '+jl(d)+'</span></div></div><div class="big">'+rowHTML(h,ck.length,false)+'</div><div class="stl">'+h.st.map((s,i)=>'<button class="stp'+(ck.includes(i)?' on':'')+'" data-stp="'+i+'"><span class="bx">'+(ck.includes(i)?'✓':'')+'</span>'+esc(s)+'</button>').join('')+'</div><div class="two"><button class="btn g" data-edit="'+h.id+'">✎ ویرایش عادت</button><button class="btn r" data-zero="'+h.id+'">↺ صفر کردن</button></div>')}
+ openSheet('<div class="sh"><span class="e">'+hi(h.e)+'</span><div><b>'+esc(h.n)+'</b><span class="num">'+WD[wd(d)]+' '+jl(d)+'</span></div></div><div class="big">'+rowHTML(h,ck.length,false)+'</div><div class="stl">'+h.st.map((s,i)=>'<button class="stp'+(ck.includes(i)?' on':'')+'" data-stp="'+i+'"><span class="bx">'+(ck.includes(i)?'✓':'')+'</span>'+esc(s)+'</button>').join('')+'</div><div class="two"><button class="btn g" data-edit="'+h.id+'">✎ ویرایش عادت</button><button class="btn r" data-zero="'+h.id+'">↺ صفر کردن</button></div>'+shareBtn(h.id))}
 function fillDone(h,d){if(h.ty==='chk'){if(!D.sub[d])D.sub[d]={};D.sub[d][h.id]=h.st.map((_,i)=>i)}setVal(h.id,d,h.tg)}
 /* ---------- catch-up ---------- */
-function missed(){const T=todayIso(),out=[];for(let i=1;i<=7;i++){const d=addDays(T,-i);if(D.frozen[d])continue;const hs=D.habits.filter(h=>active(h,d)&&prog(h,d)<1);if(hs.length)out.push({d:d,hs:hs})}return out}
+function missed(){const T=todayIso(),out=[];for(let i=1;i<=7;i++){const d=addDays(T,-i);if(D.frozen[d])continue;const hs=D.habits.filter(h=>h.ty!=='bad'&&active(h,d)&&prog(h,d)<1);if(hs.length)out.push({d:d,hs:hs})}return out}
 function catchSheet(){const m=missed();R.sheet={t:'catch'};
  openSheet('<div class="sh"><span class="e">'+uiIcon('🕘')+'</span><div><b>جبران روزهای گذشته</b><span>هر کدام را که انجام داده بودی، بزن</span></div></div>'+(m.length?m.map(x=>'<div class="lbl num">'+WD[wd(x.d)]+' '+jl(x.d)+'</div><div class="cuw">'+x.hs.map(h=>'<button data-cu="'+h.id+'|'+x.d+'" style="--c:'+h.c+'">'+hi(h.e)+' '+esc(h.n)+'</button>').join('')+'</div>').join(''):'<div class="empty"><span class="em">'+uiIcon('✅')+'</span>همه‌ی ۷ روز گذشته کامل است.</div>'))}
 /* ---------- challenges ---------- */
@@ -497,6 +509,130 @@ function drawReport(y,m){const d=reportData(y,m),g=grade(d.r),th=THEMES[D.set.th
   x.fillStyle='rgba(255,255,255,.1)';rr(80,y0+12,W-160,12,6);x.fill();if(it.r>0){x.fillStyle=habitColor(it.h);const w=Math.max(12,(W-160)*Math.min(1,it.r));rr(W-80-w,y0+12,w,12,6);x.fill()}});
  x.textAlign='center';x.fillStyle='#667085';x.font='600 26px '+F;x.fillText('ساخته‌شده با برنامه‌ی عادت‌ها',W/2,HH-50);
  c.toBlob(b=>{if(b){dlFile('report-'+y+'-'+pad(m)+'.png',b,'image/png');toast('تصویر کارنامه ذخیره شد')}else toast('ساخت تصویر ممکن نشد')})}
+/* ---------- bad habits × budget ---------- */
+const BKEY='bd-home-v1';
+function budget(){try{const o=JSON.parse(localStorage.getItem(BKEY)||'null');if(o&&Array.isArray(o.tx)&&Array.isArray(o.cats))return o}catch(e){}return null}
+const dayDiff=(a,b)=>Math.round((fromIso(b)-fromIso(a))/864e5);
+const isIsoD=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||''));
+function savings(h){if(!h||h.ty!=='bad')return null;const T=todayIso();let clean=0,slips=0,d=h.cr,guard=0;
+ while(d<=T&&guard++<2000){if(active(h,d)&&!D.frozen[d]){const v=val(h.id,d);if(v>0)slips+=v;else clean++}d=addDays(d,1)}
+ if(h.bcat){const B=budget(),cat=B&&B.cats.find(c=>String(c.id)===String(h.bcat));
+  if(cat){const amt=x=>{const v=num(String(x.a==null?'':x.a));return isFinite(v)?Math.abs(v):0};
+   const out=B.tx.filter(x=>x&&x.t==='out'&&String(x.c)===String(h.bcat)&&isIsoD(x.d));
+   const first=B.tx.reduce((m,x)=>x&&isIsoD(x.d)&&x.d<m?x.d:m,h.cr),ws=[addDays(h.cr,-90),first].sort()[1],span=dayDiff(ws,h.cr);
+   const before=out.filter(x=>x.d>=ws&&x.d<h.cr).reduce((s,x)=>s+amt(x),0),after=out.filter(x=>x.d>=h.cr&&x.d<=T).reduce((s,x)=>s+amt(x),0),since=dayDiff(h.cr,T)+1;
+   if(span>=7&&before>0){const avg=before/span;return{mode:'cat',cat:cat.n,amt:Math.max(0,Math.round(avg*since-after)),avg:avg,since:since,after:after,clean:clean,slips:slips}}
+   return{mode:'cat',cat:cat.n,nodata:true,amt:h.cost>0?clean*h.cost:0,clean:clean,slips:slips}}}
+ return h.cost>0?{mode:'cost',cost:h.cost,amt:clean*h.cost,lost:slips*h.cost,clean:clean,slips:slips}:{mode:'none',amt:0,clean:clean,slips:slips}}
+function svText(s){if(!s)return '';const c='<span class="num">'+s.clean+'</span> روز پاک';
+ if(s.mode==='cat'&&!s.nodata)return c+' · میانگین روزانه‌ی «'+esc(s.cat)+'» قبل از ترک: <span class="num">'+cp(Math.round(s.avg))+'</span> تومان';
+ if(s.mode==='cat')return c+' · در «بودجه» قبل از شروع ترک خرجی در «'+esc(s.cat)+'» ثبت نشده';
+ if(s.mode==='cost')return c+' × <span class="num">'+cp(s.cost)+'</span> تومان'+(s.slips?' · <span class="num">'+s.slips+'</span> لغزش':'');
+ return c+' · هزینه‌ی هر بار را در ویرایش عادت بنویس'}
+function saveLine(h){const s=savings(h);if(!s)return '';
+ return '<div class="svl"><span class="ico">'+uiIcon('💸')+'</span><div>'+(s.amt>0?'<b>با ترکش <span class="num">'+cp(s.amt)+'</span> تومان نگه داشتی</b>':'<b>'+(s.mode==='none'?'هنوز هزینه‌ای تعریف نشده':'هنوز پس‌اندازی حساب نشده')+'</b>')+'<small>'+svText(s)+'</small></div></div>'}
+function savingsCard(f){const bs=D.habits.filter(h=>h.ty==='bad'&&(!f||h.id===f));if(!bs.length)return '';let tot=0;
+ const rows=bs.map(h=>{const s=savings(h);tot+=s.amt;return '<div class="svr"><span class="e" style="background:'+hexA(habitColor(h),.18)+'">'+hi(h.e)+'</span><div class="m"><b>'+esc(h.n)+'</b><small>'+svText(s)+'</small></div><b class="num amt">'+(s.amt>0?cp(s.amt):'—')+'</b></div>'}).join('');
+ return '<div class="card"><h3>پس‌انداز از ترک‌ها</h3>'+(tot>0?'<p class="svt">'+uiIcon('💸')+' با ترک'+(bs.length>1?'شان':'ش')+' <b class="num">'+cp(tot)+'</b> تومان نگه داشتی</p>':'')+rows+'</div>'}
+function badForm(){const B=budget(),cats=B?B.cats.filter(c=>c&&c.t!=='in'):[];
+ return '<input id="fcost" inputmode="decimal" placeholder="به تومان، مثلاً 50000" value="'+esc(F.cost||'')+'">'
+ +'<div class="lbl">یا وصل به دسته‌ی خرج در «بودجه»</div>'
+ +(B?'<select id="fbc"><option value="">— وصل نشده —</option>'+cats.map(c=>'<option value="'+esc(c.id)+'"'+(String(F.bcat)===String(c.id)?' selected':'')+'>'+esc((c.e?c.e+' ':'')+c.n)+'</option>').join('')+'</select><p class="fhint">با وصل کردن، میانگین خرجت در این دسته پیش از شروع ترک با بعدش مقایسه می‌شود. داده‌های بودجه فقط خوانده می‌شوند.</p>'
+ :'<p class="fhint">اپ «بودجه» روی این مرورگر پیدا نشد؛ پس‌انداز با هزینه‌ی هر بار حساب می‌شود.</p>')
+ +'<p class="fhint">در عادت ترک، هر لغزش را ثبت کن؛ روز بدون لغزش «روز پاک» است و رکورد پیاپی‌ات را می‌سازد.</p>'}
+
+/* ---------- weekly review ---------- */
+const weekStart=d=>addDays(d,-wd(d));
+const pct=n=>'\u200E'+n+'%\u200E';
+function weekLabel(ws){const a=jp(ws),b=jp(addDays(ws,6));return a[2]+' '+JM[a[1]-1]+' تا '+b[2]+' '+JM[b[1]-1]}
+const RVQ=['چی خوب پیش رفت؟','کجا گیر کردی؟','هدف هفته‌ی بعد'];
+function reviewData(ws){const T=todayIso(),days=[];for(let i=0;i<7;i++){const d=addDays(ws,i);if(d<=T)days.push(d)}
+ const end=days[days.length-1]||ws,r=rate(null,days);let perfect=0;days.forEach(d=>{const s=dayStat(d,null);if(s.n&&s.done)perfect++});
+ const cnt=h=>days.filter(d=>active(h,d)&&!D.frozen[d]).length,mx=Math.max(0,...D.habits.map(cnt)),hs=D.habits.filter(h=>cnt(h)>=Math.min(2,mx)&&cnt(h)>0).map(h=>({h:h,r:rate(h.id,days)})).sort((a,b)=>b.r-a.r);
+ const sk=D.habits.map(h=>({h:h,s:streaks(h.id,end).cur})).filter(x=>x.s>=2).sort((a,b)=>b.s-a.s).slice(0,3);
+ return{days:days,r:r,perfect:perfect,best:hs[0]||null,worst:hs.length>1?hs[hs.length-1]:null,sk:sk,all:streaks(null,end).cur}}
+function reviewCard(T){const ws=weekStart(T);if(wd(T)!==6||!D.habits.length||D.reviews[ws]||D.rvx[ws])return '';
+ return '<div class="rvc"><span class="ico">'+uiIcon('🗓')+'</span><div class="tx"><b>وقت مرور هفته است</b><small>چند دقیقه به هفته‌ای که گذشت نگاه کن</small></div><button class="mini" data-rvopen="'+ws+'">شروع مرور</button><button class="rvx" data-rvx="'+ws+'" aria-label="پنهان کردن تا هفته‌ی بعد">'+uiIcon('✕')+'</button></div>'}
+function rvItem(k){const x=D.reviews[k]||{},t=(x.a||x.c||x.b||'').replace(/\s+/g,' ').slice(0,70);return '<button class="nt" data-rvopen="'+k+'"><span class="e">'+uiIcon('🗓')+'</span><div><b class="num">'+weekLabel(k)+(x.r!=null?' · '+pct(x.r):'')+'</b><span>'+esc(t||'بدون متن')+'</span></div></button>'}
+function reviewStatsCard(){const ks=Object.keys(D.reviews).sort().reverse().slice(0,6);
+ return '<div class="card"><h3 class="hrow">مرور هفتگی<button class="mini" data-rvopen="">مرور این هفته</button></h3>'+(ks.length?ks.map(rvItem).join(''):'<p class="fhint">هر جمعه هفته‌ات را مرور کن: چی خوب بود، کجا گیر کردی و هدف هفته‌ی بعد.</p>')+'</div>'}
+function reviewSheet(ws){const d=reviewData(ws),rv=D.reviews[ws]||{},T=todayIso();R.sheet={t:'rv',ws:ws};
+ const past=Object.keys(D.reviews).filter(k=>k!==ws).sort().reverse().slice(0,8);
+ const hb=(x,lab,ic)=>'<div class="stat"><span class="ic">'+uiIcon(ic)+'</span><b class="rvh">'+(x?hi(x.h.e)+' '+esc(x.h.n)+' <span class="num">'+pct(Math.round(x.r*100))+'</span>':'—')+'</b><span>'+lab+'</span></div>';
+ const skl=d.sk.length?'<div class="rvs">'+d.sk.map(x=>'<span class="chip2" style="--c:'+habitColor(x.h)+'">'+hi(x.h.e)+' '+esc(x.h.n)+' <b class="num">'+uiIcon('🔥')+' '+x.s+'</b></span>').join('')+'</div>':'<p class="fhint">این هفته رکورد پیاپی‌ای بالای ۲ روز نداشتی؛ هفته‌ی بعد از یک عادت شروع کن.</p>';
+ openSheet('<div class="sh"><span class="e">'+uiIcon('🗓')+'</span><div><b>مرور هفتگی</b><span class="num">'+weekLabel(ws)+(ws===weekStart(T)?' · این هفته':'')+'</span></div></div>'
+ +'<div class="rate" style="margin-bottom:14px"><span class="rg'+(d.r>=1?' full':'')+(d.r<=0?' z':'')+'">'+ring(d.r,16)+'<b class="num">'+Math.round(d.r*100)+'%<small>تکمیل هفته</small></b></span><div class="rvk"><div><b class="num">'+d.perfect+'</b><span>روز کامل</span></div><div><b class="num">'+d.all+'</b><span>رکورد پیاپی کل</span></div></div></div>'
+ +'<div class="stats">'+hb(d.best,'بهترین عادت هفته','💪')+hb(d.worst,'نیازمند توجه','🌧')+'</div>'
+ +'<div class="lbl">'+uiIcon('🔥')+' رکوردهای پیاپی</div>'+skl
+ +RVQ.map((q,i)=>'<div class="lbl">'+q+'</div><textarea id="rq'+(i+1)+'" class="rvq" maxlength="400" placeholder="'+['مثلاً هر روز صبح ورزش کردم','مثلاً شب‌ها دیر خوابیدم','مثلاً هر روز ۲۰ دقیقه مطالعه'][i]+'">'+esc(rv['abc'[i]]||'')+'</textarea>').join('')
+ +'<div class="two" style="margin-top:16px"><button class="btn blk" data-rvsave="1">'+(rv.t?'به‌روزرسانی مرور':'ذخیره‌ی مرور')+'</button><button class="btn g blk" data-rvshare="1">'+uiIcon('↗')+' کارت اشتراکی</button></div>'
+ +(past.length?'<div class="lbl">مرورهای قبلی</div>'+past.map(rvItem).join(''):''))}
+function saveReview(){const ws=R.sheet&&R.sheet.ws;if(!ws)return;const a=[1,2,3].map(i=>($('#rq'+i)||{value:''}).value.trim());
+ if(!a.some(Boolean)){toast('حداقل به یکی از سؤال‌ها جواب بده');return}
+ const d=reviewData(ws);D.reviews[ws]={a:a[0],b:a[1],c:a[2],r:Math.round(d.r*100),t:Date.now()};save();vib();render();reviewSheet(ws);toast('مرور هفته ذخیره شد')}
+
+/* ---------- share card (story 1080×1920) ---------- */
+function shareBtn(id){return '<button class="btn g blk" data-share="'+id+'" style="margin-top:10px">'+uiIcon('↗')+' کارت اشتراکی</button>'}
+const SF='Vazirmatn,"Noto Sans Arabic",Tahoma,sans-serif';
+function fontReady(){try{if(document.fonts&&document.fonts.load)return Promise.race([Promise.all([document.fonts.load('800 60px Vazirmatn'),document.fonts.load('500 30px Vazirmatn')]),new Promise(r=>setTimeout(r,2500))]).catch(()=>{})}catch(e){}return Promise.resolve()}
+function cssV(n,fb){try{const v=getComputedStyle(document.documentElement).getPropertyValue(n).trim();return /^#|^rgb/.test(v)?v:fb}catch(e){return fb}}
+function svgImg(svg,color,size){return new Promise(res=>{if(!svg||svg.indexOf('<svg')!==0){res(null);return}const s=svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="'+size+'" height="'+size+'" ').replace(/currentColor/g,color);const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)})}
+function cardBase(){const dark=document.documentElement.dataset.mode==='dark',th=THEMES[D.set.theme]||THEMES.gold;
+ const P={dark:dark,y:cssV('--y',th.y),t:cssV('--t',th.t),bg:cssV('--bg',dark?'#101712':'#FFFBEB'),s1:cssV('--s1',dark?'#18221b':'#ffffff'),tx:cssV('--tx',dark?'#F4F1EA':'#1C1917'),mu:cssV('--mu',dark?'#A8A29E':'#78716C'),line:dark?'rgba(255,255,255,.10)':'rgba(28,25,23,.10)'};
+ const W=1080,HH=1920,c=document.createElement('canvas');c.width=W;c.height=HH;const x=c.getContext('2d');
+ x.fillStyle=P.bg;x.fillRect(0,0,W,HH);
+ const g=x.createRadialGradient(W*.8,120,40,W*.8,120,1100);g.addColorStop(0,P.y.charAt(0)==='#'?hexA(P.y,dark?.28:.22):P.y);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,HH);
+ const g2=x.createRadialGradient(80,HH-80,40,80,HH-80,900);g2.addColorStop(0,P.t.charAt(0)==='#'?hexA(P.t,dark?.2:.14):P.t);g2.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g2;x.fillRect(0,0,W,HH);
+ x.direction='rtl';x.textBaseline='alphabetic';
+ const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
+ const fit=(t,w0,max,maxW)=>{let s=max;x.font=w0+' '+s+'px '+SF;while(s>28&&x.measureText(t).width>maxW){s-=4;x.font=w0+' '+s+'px '+SF}return s};
+ const wrap=(t,maxW,maxL)=>{const ws=String(t||'').replace(/\s+/g,' ').trim().split(' '),L=[];let cur='';ws.forEach(w=>{const n=cur?cur+' '+w:w;if(x.measureText(n).width>maxW&&cur){L.push(cur);cur=w}else cur=n});if(cur)L.push(cur);if(L.length>maxL){L.length=maxL;L[maxL-1]=L[maxL-1].replace(/\s*\S+$/,'')+' …'}return L};
+ return{W:W,HH:HH,c:c,x:x,P:P,rr:rr,fit:fit,wrap:wrap}}
+async function cardBrand(k){const x=k.x,P=k.P,W=k.W;
+ const leaf='<svg viewBox="0 0 40 40" fill="none"><path d="M20 32V19" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M20 21c-7.8.2-12-3.8-12-10 7.7-.2 12 3.8 12 10Z" fill="currentColor"/><path d="M20 16c.2-6.5 4.2-10 10.5-10-.1 6.5-4.2 10-10.5 10Z" fill="currentColor"/><path d="M13 32h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>';
+ const im=await svgImg(leaf,P.y,96);x.textAlign='center';x.fillStyle=P.tx;x.font='800 54px '+SF;const tw=x.measureText('عادت‌نگار').width;
+ const total=tw+24+84,left=(W-total)/2;if(im)x.drawImage(im,left+tw+24,98,84,84);x.textAlign='right';x.fillText('عادت‌نگار',left+tw,160);
+ x.textAlign='center';x.fillStyle=P.mu;x.font='500 34px '+SF;x.fillText('هر روز، کمی بهتر',W/2,226);
+ x.fillStyle=P.mu;x.font='600 30px '+SF;x.fillText('عادت‌نگار · هر روز، کمی بهتر',W/2,k.HH-96)}
+function dotState(h,d,T){if(d>T)return 'fu';if(D.frozen[d])return 'fz';if(h&&!active(h,d))return 'off';const st=dayStat(d,h?h.id:null);if(!st.n)return 'off';if(st.p>=1)return 'ok';if(st.p>0)return 'pt';return 'no'}
+function drawDot(k,cx,cy,r,s,col){const x=k.x,P=k.P;x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);
+ if(s==='ok'){x.fillStyle=col;x.fill()}else if(s==='pt'){x.fillStyle=col.charAt(0)==='#'?hexA(col,.4):col;x.fill()}else if(s==='fz'){x.fillStyle=P.dark?'rgba(147,197,253,.45)':'rgba(59,130,246,.28)';x.fill()}
+ else if(s==='no'){x.lineWidth=5;x.strokeStyle=P.dark?'rgba(255,255,255,.22)':'rgba(28,25,23,.2)';x.stroke()}
+ else{x.fillStyle=P.dark?'rgba(255,255,255,.08)':'rgba(28,25,23,.07)';x.fill()}}
+async function shareHabit(id){const h=H(id);if(!h)return;toast('در حال ساخت کارت…',1200);await fontReady();
+ const k=cardBase(),x=k.x,P=k.P,W=k.W,T=todayIso(),col=habitColor(h),sk=streaks(h.id);await cardBrand(k);
+ x.fillStyle=col.charAt(0)==='#'?hexA(col,P.dark?.22:.16):col;x.beginPath();x.arc(W/2,560,190,0,Math.PI*2);x.fill();
+ x.lineWidth=6;x.strokeStyle=col.charAt(0)==='#'?hexA(col,.5):col;x.stroke();
+ const im=await svgImg(HabitIcons.render(h.e),col,220);if(im)x.drawImage(im,W/2-110,450,220,220);else{x.textAlign='center';x.font='170px '+SF;x.fillStyle=P.tx;x.fillText(h.e,W/2,620)}
+ x.textAlign='center';x.fillStyle=P.tx;k.fit(h.n,'800',96,900);x.fillText(h.n,W/2,880);
+ x.fillStyle=P.mu;x.font='500 36px '+SF;x.fillText(h.ty==='bad'?'ترک · '+tgText0(h):tgText0(h)+' · '+sched(h),W/2,950);
+ const fire=await svgImg(uiIcon('🔥'),P.y,90);x.font='800 230px '+SF;const ns=String(sk.cur),nw=x.measureText(ns).width;x.fillStyle=P.y;x.fillText(ns,W/2-(fire?50:0),1200);if(fire)x.drawImage(fire,W/2+nw/2-20,1080,100,100);
+ x.fillStyle=P.tx;x.font='700 46px '+SF;x.fillText(h.ty==='bad'?'روز پاک پیاپی':'روز پیاپی',W/2,1280);
+ x.fillStyle=P.mu;x.font='500 34px '+SF;x.fillText('بهترین رکورد '+sk.best+' روز · '+sk.total+' روز موفق',W/2,1340);
+ k.rr(90,1400,W-180,380,48);x.fillStyle=P.dark?'rgba(255,255,255,.05)':'rgba(255,255,255,.7)';x.fill();x.lineWidth=2;x.strokeStyle=P.line;x.stroke();
+ x.textAlign='right';x.fillStyle=P.tx;x.font='700 36px '+SF;x.fillText('30 روز اخیر',W-140,1470);
+ let ok=0;for(let i=0;i<30;i++){const d=addDays(T,-29+i),s=dotState(h,d,T);if(s==='ok')ok++;const row=Math.floor(i/10),c=i%10,cx=W-160-c*84,cy=1540+row*80;drawDot(k,cx,cy,28,s,col)}
+ x.textAlign='left';x.fillStyle=P.mu;x.font='600 32px '+SF;x.fillText(ok+' از 30',140,1470);
+ if(h.ty==='bad'){const s=savings(h);if(s&&s.amt>0){x.textAlign='center';x.fillStyle=P.t;x.font='700 38px '+SF;x.fillText('با ترکش '+cp(s.amt)+' تومان نگه داشتم',W/2,1850-30)}}
+ shareOut(k.c,'habit-'+todayIso()+'.png',h.n)}
+function tgText0(h){if(h.ty==='bad')return h.cost>0?cp(h.cost)+' تومان هر بار':'بدون لغزش';if(h.ty==='chk')return h.st.length+' مرحله';return h.ty==='cnt'?nf(h.tg)+' بار':h.ty==='min'?fmin(h.tg):nf(h.tg)+(h.u?' '+h.u:'')}
+async function shareReview(ws){ws=ws||weekStart(todayIso());const rvIn=[1,2,3].map(i=>($('#rq'+i)||{value:''}).value.trim()),rv=D.reviews[ws]||{};const goal=rvIn[2]||rv.c||'',good=rvIn[0]||rv.a||'';
+ toast('در حال ساخت کارت…',1200);await fontReady();const d=reviewData(ws),k=cardBase(),x=k.x,P=k.P,W=k.W,T=todayIso();await cardBrand(k);
+ x.textAlign='center';x.fillStyle=P.tx;x.font='800 96px '+SF;x.fillText('مرور هفته',W/2,420);x.fillStyle=P.mu;x.font='600 40px '+SF;x.fillText(weekLabel(ws),W/2,490);
+ const cx=W/2,cy=760,r=190;x.lineWidth=40;x.lineCap='round';x.strokeStyle=P.dark?'rgba(255,255,255,.1)':'rgba(28,25,23,.08)';x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.stroke();
+ if(d.r>0){x.strokeStyle=d.r>=1?P.y:P.t;x.beginPath();x.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,d.r));x.stroke()}x.lineCap='butt';
+ x.fillStyle=P.tx;x.font='800 120px '+SF;x.fillText(Math.round(d.r*100)+'%',cx,cy+40);x.fillStyle=P.mu;x.font='600 34px '+SF;x.fillText('تکمیل هفته',cx,cy+95);
+ for(let i=0;i<7;i++){const dd=addDays(ws,i),s=dotState(null,dd,T),px=W-180-i*120;drawDot(k,px,1080,36,s,P.y);x.fillStyle=P.mu;x.font='600 30px '+SF;x.textAlign='center';x.fillText(WS[i],px,1160)}
+ const line=(lab,v,y0,colr)=>{x.textAlign='right';x.fillStyle=P.mu;x.font='600 34px '+SF;x.fillText(lab,W-120,y0);x.textAlign='left';x.fillStyle=colr||P.tx;x.font='700 38px '+SF;let t=v||'—';while(t.length>4&&x.measureText(t).width>560)t=t.slice(0,-2);if(t!==(v||'—'))t+='…';x.fillText(t,120,y0)};
+ x.direction='rtl';line('بهترین عادت',d.best?d.best.h.n+' · '+pct(Math.round(d.best.r*100)):'',1250);line('روز کامل',d.perfect+' روز',1315);line('رکورد پیاپی',d.all+' روز',1380,P.y);
+ if(goal||good){x.font='600 40px '+SF;const GL=k.wrap(goal||good,W-280,4);k.rr(90,1430,W-180,120+GL.length*58,44);x.fillStyle=P.dark?'rgba(255,255,255,.05)':'rgba(255,255,255,.7)';x.fill();x.lineWidth=2;x.strokeStyle=P.line;x.stroke();
+  x.textAlign='right';x.fillStyle=P.y;x.font='800 38px '+SF;x.fillText(goal?'هدف هفته‌ی بعد':'چی خوب پیش رفت',W-140,1500);x.fillStyle=P.tx;x.font='600 40px '+SF;GL.forEach((l,i)=>x.fillText(l,W-140,1570+i*58))}
+ shareOut(k.c,'week-review-'+ws+'.png','مرور هفته')}
+function shareOut(c,name,title){c.toBlob(b=>{if(!b){toast('ساخت تصویر ممکن نشد');return}const u=URL.createObjectURL(b);R.share={b:b,name:name,title:title,u:u};R.sheet={t:'shr'};
+ const can=(()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File([b],name,{type:'image/png'})]}))}catch(e){return false}})();
+ openSheet('<div class="sh"><span class="e">'+uiIcon('↗')+'</span><div><b>کارت اشتراکی</b><span>برای استوری آماده است</span></div></div><img class="shimg" src="'+u+'" alt="پیش‌نمایش کارت اشتراکی">'
+ +'<div class="two" style="margin-top:14px">'+(can?'<button class="btn blk" data-shgo="1">'+uiIcon('↗')+' اشتراک‌گذاری</button>':'')+'<button class="btn '+(can?'g ':'')+'blk" data-shdl="1">'+uiIcon('📥')+' ذخیره‌ی تصویر</button></div>')},'image/png')}
+function shareGo(){const s=R.share;if(!s)return;const f=new File([s.b],s.name,{type:'image/png'});try{navigator.share({files:[f],title:s.title}).catch(e=>{if(!e||e.name!=='AbortError'){dlFile(s.name,s.b,'image/png');toast('تصویر ذخیره شد')}})}catch(e){dlFile(s.name,s.b,'image/png');toast('تصویر ذخیره شد')}}
 /* ---------- csv ---------- */
 function csvQ(s){return '"'+String(s).replace(/"/g,'""')+'"'}
 function exportCsv(){const r=['تاریخ شمسی,تاریخ میلادی,عادت,مقدار,هدف,درصد'];Object.keys(D.logs).sort().forEach(d=>{const j=jp(d);Object.keys(D.logs[d]).forEach(id=>{const h=H(id);if(!h)return;const v=D.logs[d][id];r.push([j[0]+'/'+pad(j[1])+'/'+pad(j[2]),d,csvQ(h.n),v,h.tg,Math.round(Math.min(1,v/h.tg)*100)].join(','))})});dlFile('habits-'+todayIso()+'.csv','\uFEFF'+r.join('\n'),'text/csv;charset=utf-8');toast('فایل CSV ذخیره شد')}
@@ -539,7 +675,13 @@ function uiIcon(key){const p={
 '📋':'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8 9h8M8 13h8M8 17h5"/>',
 '📝':'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6M8 13h8m-8 4h8"/>',
 '✨':'<path d="m12 3 1.3 5.7L19 10l-5.7 1.3L12 17l-1.3-5.7L5 10l5.7-1.3L12 3ZM19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16Z"/>',
-'👍':'<path d="M7 10v11H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3Zm0 0 5-8a3 3 0 0 1 2 3v4h4a3 3 0 0 1 3 3l-2 7a3 3 0 0 1-3 2H7"/>'
+'👍':'<path d="M7 10v11H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3Zm0 0 5-8a3 3 0 0 1 2 3v4h4a3 3 0 0 1 3 3l-2 7a3 3 0 0 1-3 2H7"/>',
+'☁':'<path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 8.6 4.7 4.7 0 0 1 17.5 18Z"/><path d="M12 11v5m-2.2-2.2L12 16l2.2-2.2"/>',
+'↗':'<path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M8 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-2"/>',
+'💸':'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/>',
+'🗓':'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="m9 15 2 2 4-4"/>',
+'✕':'<path d="M6 6l12 12M18 6 6 18"/>',
+'🔑':'<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-3 3 3 3m-6 0 2 2"/>'
 };return '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+(p[key]||'<circle cx="12" cy="12" r="8"/>')+'</svg>'}
 function srow(ico,cls,title,sub,ctl){return '<div class="rw2"><span class="ico '+cls+'">'+uiIcon(ico)+'</span><div class="tx"><b>'+title+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</div>'+(ctl||'')+'</div>'}
 function sbtn(ico,cls,title,sub,attr){return '<button class="rw2" '+attr+'="1"><span class="ico '+cls+'">'+uiIcon(ico)+'</span><div class="tx"><b>'+title+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</div><span class="ar">‹</span></button>'}
@@ -553,13 +695,16 @@ function vSet(){
  +'<div class="gt">ظاهر</div><div class="grp">'+srow('🌗','b','حالت نمایش','',modeSeg)+srow('🧩','t','سبک آیکن عادت‌ها','',icoSeg)+'<div class="rw2 wr"><span class="ico">'+uiIcon('🎨')+'</span><div class="tx"><b>رنگ اصلی</b></div>'+themes+'</div></div>'
  +'<div class="gt">یادآوری‌ها</div><div class="grp">'+srow('🔔','t','اعلان مرورگر','فقط وقتی برنامه باز یا در پس‌زمینه‌ی مرورگر است',sw('data-notif',D.set.notif,'اعلان'))+srow('🌙','b','یادآور شبانه','اگر عادتی ناتمام ماند',sw('data-nudge',D.set.nudge,'یادآور شبانه'))+(D.set.nudge?srow('⏰','g','ساعت یادآور','','<input type="time" id="nt" value="'+D.set.nudgeT+'" style="width:104px;padding:8px">'):'')+'</div>'
  +'<div class="gt">بازخورد</div><div class="grp">'+srow('📳','g','لرزش','',sw('data-vib',D.set.vib,'لرزش'))+srow('🔊','g','صدا','موقع کامل شدن عادت',sw('data-snd',D.set.snd,'صدا'))+'</div>'
+ +(window.HabitSync?HabitSync.settingsHTML():'')
  +'<div class="gt">داده‌ها</div><div class="grp">'+sbtn('💾','t','ذخیره‌ی بکاپ','فایل کامل برای نگهداری','data-bk')+sbtn('📥','t','بازیابی از بکاپ','','data-rs')+sbtn('📊','b','خروجی CSV','برای اکسل و گوگل‌شیت','data-csv')+sbtn('📤','b','واردکردن CSV','با همان قالب خروجی','data-csvin')+'</div>'
  +'<div class="gt">پاک‌سازی</div><div class="grp"><button class="rw2 dng" data-wipe="1"><span class="ico r">'+uiIcon('🗑')+'</span><div class="tx"><b>پاک کردن همه‌ی داده‌ها</b><small>این کار برگشت‌پذیر نیست</small></div></button></div>'
  +'<input type="file" id="rsf" accept=".json,application/json" hidden><input type="file" id="csvf" accept=".csv,text/csv" hidden>'
- +'<div class="ver">عادت‌ها · نسخه‌ی <span dir="ltr">1.2.0</span></div>'}
+ +'<div class="ver">عادت‌ها · نسخه‌ی <span dir="ltr">1.3.0</span></div>'}
 if(window.matchMedia)try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if((D.set.mode||'dark')==='auto')applyTheme()})}catch(e){}
 
 applyTheme();checkBadges(true);render();setTimeout(tick,1500);
 
-window.__app={D:()=>D,R:R,render:render};
+window.__app={D:()=>D,R:R,render:render,save:save,toast:toast,esc:esc,uiIcon:uiIcon,jl:jl,WD:WD,wd:wd,todayIso:todayIso,
+ setD:o=>{D=norm(o);applyTheme();checkBadges(true);if(!R.sheet)render()},norm:norm,seed:seed,key:KEY};
+if(window.HabitSync)HabitSync.init(window.__app);
 })();
