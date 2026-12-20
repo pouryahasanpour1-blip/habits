@@ -241,7 +241,7 @@ html[data-mode="dark"] .mb { background: rgba(9,18,13,.32); }
   box-shadow: 0 5px 12px rgba(var(--yr), .15);
   transition: transform var(--motion-fast), filter var(--motion-fast), box-shadow var(--motion-fast);
 }
-.btn:hover { filter: brightness(1.04); box-shadow: 0 7px 16px rgba(var(--yr), .2); }
+@media (hover: hover) { .btn:hover { filter: brightness(1.04); box-shadow: 0 7px 16px rgba(var(--yr), .2); } }
 .btn:active { transform: scale(.98); }
 .btn.t { background: var(--t); color: #0f172a; box-shadow: 0 5px 12px rgba(var(--tr), .13); }
 .btn.g { border: 1px solid var(--line); background: var(--s2); color: var(--tx); box-shadow: none; }
@@ -652,8 +652,8 @@ html[data-mode="dark"] .row > .more-btn { border-color: rgba(234, 242, 235, .12)
   text-align: right;
   cursor: pointer;
 }
-.hl-edit:hover { color: var(--t); }
-.row > button.rc.lt:hover { background: rgba(255, 255, 255, .08); }
+@media (hover: hover) { .hl-edit:hover { color: var(--t); } }
+@media (hover: hover) { .row > button.rc.lt:hover { background: rgba(255, 255, 255, .08); } }
 
 
 /* Bee palette: charcoal structure, soft greys, honey yellow and Tiffany accents. */
@@ -784,3 +784,98 @@ textarea.rvq{min-height:76px}
 .lbl .ui-ico{width:15px;height:15px;vertical-align:-3px;color:var(--y)}
 .hl .ui-ico{display:inline-block}
 .sync-grp .syb>.btn{margin-top:10px}
+
+/* ---------- v1.3.1 audit fixes: accessibility, touch, RTL, motion (no visual-direction change) ---------- */
+:root {
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --dur-quick: 150ms;
+  --dur-fast: 250ms;
+  /* text-safe tints of the theme accents (follow whichever palette is active) */
+  --t-ink: color-mix(in srgb, var(--t) 70%, #000);
+  --y-ink: color-mix(in srgb, var(--y) 68%, #000);
+  --danger-ink: #b91c1c;
+}
+html[data-mode="dark"] {
+  --t-ink: color-mix(in srgb, var(--t) 55%, #fff);
+  --y-ink: color-mix(in srgb, var(--y) 55%, #fff);
+  --danger-ink: #fca5a5;
+}
+
+/* Habit rows: the filled layer (with its own contrast ink) must sit above the base label,
+   otherwise dark text was painted over dark fills. */
+.row .fill { z-index: 2; pointer-events: none; }
+.row > .rc.lt { position: relative; z-index: 1; }
+.row > .more-btn { z-index: 4; }
+.row > button.rc.lt:focus-visible { outline: none; box-shadow: none; }
+.row:has(> button.rc.lt:focus-visible) { outline: 3px solid var(--t); outline-offset: 3px; }
+/* long habit names: two lines instead of an ellipsis after a couple of words */
+.rn {
+  white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  line-height: 1.5; overflow-wrap: anywhere;
+}
+.rv { white-space: nowrap; }
+
+/* Week strip: tile wash was a light-mode value leaking into dark mode */
+html[data-mode="dark"] .wd { background: rgba(255, 255, 255, .035); }
+/* future days / locked badges: dim the graphic, keep the text readable */
+.wd.fut, .cd.fut { opacity: 1; }
+.wd.fut .rg svg, .cd.fut .rg svg { opacity: .45; }
+.wd.fut .rg b, .cd.fut .rg b { color: var(--mu); }
+.wd.today .wl, html[data-mode="light"] .wd.today .wl { color: var(--y-ink); }
+.bdg div { opacity: 1; filter: none; }
+.bdg div:not(.on) span { opacity: .4; filter: grayscale(1); }
+.bdg div:not(.on) b { color: var(--g); }
+.bdg small { font-size: 11px; }
+
+/* small accent text that failed WCAG AA */
+.tb b, .svt, .qs button.p { color: var(--t-ink); }
+.chip2 b { color: var(--y-ink); }
+.qs button.m { color: var(--danger-ink); }
+.rw2.dng .tx b { color: var(--danger-ink); }
+.wsum .up, html[data-palette="bee"] .wsum .up { color: var(--t-ink); }
+.wsum .dn { color: var(--danger-ink); }
+html[data-mode="dark"] .rw2 .ico.y, html[data-mode="dark"] .rw2 .ico.b { color: #fdba74; }
+
+/* custom-amount row: the primary «افزودن» lost its fill (dark text on dark surface) */
+.cus .btn:not(.g) { background: var(--y); color: var(--color-on-primary); border-color: transparent; }
+
+/* Edit form grids overflowed the sheet at 390px (8 × 40px + gaps > content width) */
+.grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+@media (max-width: 430px) { .grid:not(.c) { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.grid button { min-height: 44px; }
+.grid.c { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.grid.c button { min-height: 0; width: 100%; }
+
+/* 44px touch targets (iPhone) */
+.tdbtn, .wk button, .mnav button, .mb, .rvx { min-width: 44px; min-height: 44px; }
+@media (max-width: 430px) { .tdbtn { width: 44px; height: 44px; } .mb { width: 44px; height: 44px; } }
+.pill, .fz button, .tb button, .mini, .seg button, .mseg button, .cuw button, .dys button, .sync-grp .lnk { min-height: 44px; }
+.mini { display: inline-flex; align-items: center; justify-content: center; }
+.cd { min-width: 44px; }
+.hl .mv { gap: 0; align-self: stretch; justify-content: center; }
+.hl .mv button { width: 44px; height: 36px; }
+.sw { position: relative; }
+.sw::before { content: ""; position: absolute; inset: -7px -2px; }
+.rw2 input[type="time"] { min-height: 44px; }
+.sysql summary { min-height: 44px; display: flex; align-items: center; }
+.grab { display: block; position: relative; padding: 0; border: 0; cursor: pointer; }
+.grab::before { content: ""; position: absolute; inset: -20px -20px; }
+
+/* Sheets, overlays */
+#sheet { overscroll-behavior: contain; animation: up var(--dur-fast) var(--ease-out); }
+#sheet:focus { outline: none; }
+#foc { padding: calc(24px + var(--sa)) 24px calc(24px + var(--sb)); overscroll-behavior: contain; }
+#foc .fn { text-align: center; line-height: 1.6; max-width: 340px; }
+.cc { animation: pop-in var(--dur-fast) var(--ease-out); }
+@keyframes pop-in { from { opacity: 0; transform: scale(.96); } }
+@media (min-width: 720px) {
+  #sheet { animation-name: pop-in; }
+}
+.nav button { transition: background var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out); }
+html[data-mode="dark"] .sk { background: rgba(255, 255, 255, .88); }
+@media (max-width: 430px) { .mseg button { min-width: 44px; } }
+/* icon chip inside the filled layer keeps its dark glyph on the light chip */
+html:not([data-mode="dark"]) .rc.dk .ri { color: var(--rowtx); }
+/* focus overlay is always dark: don't inherit light-mode text/surface tokens */
+#foc .fh { color: #cfe3d6; }
+#foc .btn.g { background: rgba(255, 255, 255, .10); color: #f7f7f1; border-color: rgba(255, 255, 255, .18); }

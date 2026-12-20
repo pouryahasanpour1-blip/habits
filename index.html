@@ -16,7 +16,8 @@
 <link rel="stylesheet" href="styles/base.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;600;700;800&family=Noto+Sans+Arabic:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;600;700;800&family=Noto+Sans+Arabic:wght@300;400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;600;700;800&family=Noto+Sans+Arabic:wght@300;400;500;600;700;800&display=swap"></noscript>
 <link rel="stylesheet" href="styles/redesign.css">
 </head>
 <body>
@@ -33,12 +34,12 @@
 </div>
 <button class="fab" id="fab" aria-label="عادت جدید">+</button>
 <nav class="nav" id="nav" aria-label="بخش‌های اپ"></nav>
-<div id="bg"><div id="sheet"><div class="grab"></div><div id="sb"></div></div></div>
-<div id="toast"></div>
+<div id="bg"><div id="sheet" role="dialog" aria-modal="true" aria-label="برگه" tabindex="-1"><button type="button" class="grab" aria-label="بستن"></button><div id="sb"></div></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="cheer" role="status" aria-live="polite"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><filter id="lnico" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feFlood flood-color="#000" result="bk"/><feComposite in="SourceGraphic" in2="bk" operator="over" result="op"/><feColorMatrix in="op" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .33 .33 .33 0 0" result="lum"/><feMorphology in="lum" operator="dilate" radius="0.6" result="d1"/><feMorphology in="lum" operator="erode" radius="0.6" result="e1"/><feComposite in="d1" in2="e1" operator="arithmetic" k1="0" k2="1" k3="-1" k4="0" result="g1"/><feMorphology in="SourceAlpha" operator="dilate" radius="0.6" result="d2"/><feMorphology in="SourceAlpha" operator="erode" radius="0.6" result="e2"/><feComposite in="d2" in2="e2" operator="arithmetic" k1="0" k2="1" k3="-1" k4="0" result="g2"/><feComposite in="g1" in2="g2" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="sum"/><feColorMatrix in="sum" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 7 -0.7"/></filter></defs></svg>
-<div id="foc"></div>
-<div id="cel"><div id="conf"></div><div class="cc"><span class="cem" aria-hidden="true"><svg class="cem-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v2a4 4 0 0 0 4 4m9-6h3v2a4 4 0 0 1-4 4"/></svg></span><h2 id="celh">همه‌ی عادت‌های امروز کامل شد!</h2><p id="celq"></p><button class="btn" data-celx="1">ادامه</button></div></div>
+<div id="foc" role="dialog" aria-modal="true" aria-label="حالت تمرکز"></div>
+<div id="cel" role="dialog" aria-modal="true" aria-labelledby="celh"><div id="conf" aria-hidden="true"></div><div class="cc"><span class="cem" aria-hidden="true"><svg class="cem-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v2a4 4 0 0 0 4 4m9-6h3v2a4 4 0 0 1-4 4"/></svg></span><h2 id="celh">همه‌ی عادت‌های امروز کامل شد!</h2><p id="celq"></p><button class="btn" data-celx="1">ادامه</button></div></div>
 
 <script src="scripts/icons.js" defer></script>
 <script src="scripts/sync.js" defer></script>
