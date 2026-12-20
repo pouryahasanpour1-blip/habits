@@ -189,7 +189,10 @@ function vNotes(){
 /* settings */
 function render(){
  const f={home:vHome,stats:vStats,habits:vHabits,notes:vNotes,set:vSet}[R.tab];
- const y=window.scrollY;$('#v').innerHTML=f();renderNav();if(R.tab==='stats')heatScroll();
+ const y=window.scrollY,V=$('#v'),ae=document.activeElement,keep={};
+ V.querySelectorAll('input[id],textarea[id]').forEach(el=>{if(el.type!=='checkbox'&&el.type!=='radio'&&el.type!=='file'&&el.dataset.dirty)keep[el.id]=[el.value,el===ae?[el.selectionStart,el.selectionEnd]:null]});
+ V.innerHTML=f();renderNav();if(R.tab==='stats')heatScroll();
+ Object.keys(keep).forEach(id=>{const el=document.getElementById(id);if(el&&V.contains(el)){el.value=keep[id][0];el.dataset.dirty='1';if(keep[id][1]){try{el.focus({preventScroll:true});el.setSelectionRange(keep[id][1][0],keep[id][1][1])}catch(e){}}}});
  if(R.keepScroll){window.scrollTo(0,y)}
 }
 
@@ -369,6 +372,7 @@ let sx=null;
 document.addEventListener('touchstart',e=>{sx=e.target.closest('#strip')?e.touches[0].clientX:null},{passive:true});
 document.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>60)shiftWeek(dx>0?1:-1)},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!R.sheet)render()});
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.id&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'))t.dataset.dirty='1'},true);
 
 /* ---------- themes ---------- */
 const THEMES={gold:{n:'کهربایی',y:'#D97706',yr:'217,119,6',t:'#059669',tr:'5,150,105'},tiffany:{n:'جنگلی',y:'#0F766E',yr:'15,118,110',t:'#D97706',tr:'217,119,6'},sky:{n:'لاجوردی',y:'#1D4ED8',yr:'29,78,216',t:'#0F766E',tr:'15,118,110'},bee:{n:'زنبور',y:'#F2C94C',yr:'242,201,76',t:'#0F766E',tr:'15,118,110',tDark:'#81D8D0',tDarkRgb:'129,216,208',tiffany:'#81D8D0',tiffanyRgb:'129,216,208'}};
@@ -702,7 +706,7 @@ function vSet(){
  +'<div class="gt">داده‌ها</div><div class="grp">'+sbtn('💾','t','ذخیره‌ی بکاپ','فایل کامل برای نگهداری','data-bk')+sbtn('📥','t','بازیابی از بکاپ','','data-rs')+sbtn('📊','b','خروجی CSV','برای اکسل و گوگل‌شیت','data-csv')+sbtn('📤','b','واردکردن CSV','با همان قالب خروجی','data-csvin')+'</div>'
  +'<div class="gt">پاک‌سازی</div><div class="grp"><button class="rw2 dng" data-wipe="1"><span class="ico r">'+uiIcon('🗑')+'</span><div class="tx"><b>پاک کردن همه‌ی داده‌ها</b><small>این کار برگشت‌پذیر نیست</small></div></button></div>'
  +'<input type="file" id="rsf" accept=".json,application/json" hidden><input type="file" id="csvf" accept=".csv,text/csv" hidden>'
- +'<div class="ver">عادت‌ها · نسخه‌ی <span dir="ltr">1.3.1</span></div>'}
+ +'<div class="ver">عادت‌ها · نسخه‌ی <span dir="ltr">1.3.2</span></div>'}
 if(window.matchMedia)try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if((D.set.mode||'dark')==='auto')applyTheme()})}catch(e){}
 
 applyTheme();checkBadges(true);render();setTimeout(tick,1500);
