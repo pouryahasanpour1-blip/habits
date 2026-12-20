@@ -185,7 +185,7 @@ textarea{min-height:150px;resize:vertical;line-height:1.9}
 .rw{display:flex;gap:8px}
 .rw>*{flex:1}
 .rw select{flex:.8}
-#toast{position:fixed;left:50%;bottom:calc(100px + var(--sb));transform:translate(-50%,20px);background:#2c2c30;color:#fff;padding:11px 18px;border-radius:16px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:80;max-width:88%;text-align:center;white-space:pre-line;line-height:1.8}
+#toast{position:fixed;left:50%;bottom:calc(100px + var(--sb));transform:translate(-50%,20px);background:#2c2c30;color:#fff;padding:11px 18px;border-radius:16px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s cubic-bezier(.22,1,.36,1),transform .25s cubic-bezier(.22,1,.36,1);z-index:80;max-width:88%;text-align:center;white-space:pre-line;line-height:1.8}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 /* Consistent vector family; the icon preference only adjusts stroke weight. */
 .hico{display:inline-grid;place-items:center;line-height:1;vertical-align:middle}

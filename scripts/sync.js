@@ -116,10 +116,10 @@ let msg='';
 function when(t){if(!t)return 'هنوز همگام نشده';const d=new Date(t),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
  const T=A.todayIso(),di=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return 'آخرین همگام‌سازی '+(di===T?'امروز':A.jl(di))+' ساعت '+'\u200E'+hm}
 function statusText(){if(!cfgOk())return 'آدرس پروژه‌ی Supabase تنظیم نشده';if(!auth)return st.m||'وارد نشده‌ای';if(st.s==='syncing')return 'در حال همگام‌سازی…';if(st.s==='error')return '⚠ '+st.m;return when(st.t)}
-function settingsHTML(){if(!A)return '';const c=cfg(),ic=A.uiIcon,inp=(id,ph,t,v)=>'<input id="'+id+'" type="'+(t||'text')+'" placeholder="'+ph+'" value="'+esc(v||'')+'" dir="ltr" autocomplete="off" class="syi">';
+function settingsHTML(){if(!A)return '';const c=cfg(),ic=A.uiIcon,inp=(id,ph,t,v)=>'<input id="'+id+'" type="'+(t||'text')+'" placeholder="'+ph+'" aria-label="'+ph+'" value="'+esc(v||'')+'" dir="ltr" autocomplete="'+(t==='email'?'email':t==='password'?'current-password':'off')+'" spellcheck="false" autocapitalize="off" class="syi">';
  let body='';
  if(!cfgOk())body='<div class="syb"><p class="fhint">آدرس پروژه و کلید anon را از Supabase › Project Settings › API بردار. (اگر در اپ «بودجه» روی همین مرورگر همگام‌سازی را روشن کرده باشی، خودکار از همان استفاده می‌شود.)</p>'+inp('syurl','https://xxxx.supabase.co','url',c.url)+inp('sykey','anon public key','text',c.key)+'<button class="btn blk" data-sycfg="1">ذخیره</button></div>';
- else if(!auth)body='<div class="syb"><p class="fhint">با همان ایمیل و رمزی که در «بودجه» داری وارد شو تا عادت‌ها بین دستگاه‌ها یکی شوند.'+(c.from==='budget'?' سرور از تنظیمات «بودجه» خوانده شد.':'')+'</p>'+inp('syem','ایمیل','email')+inp('sypw','رمز (حداقل ۶ کاراکتر)','password')+'<div class="two"><button class="btn blk" data-syin="1">ورود</button><button class="btn g blk" data-syup="1">ساخت حساب</button></div>'+(c.from==='own'?'<button class="lnk" data-syreset="1">تغییر آدرس سرور</button>':'')+'</div>';
+ else if(!auth)body='<div class="syb"><p class="fhint">با همان ایمیل و رمزی که در «بودجه» داری وارد شو تا عادت‌ها بین دستگاه‌ها یکی شوند.'+(c.from==='budget'?' سرور از تنظیمات «بودجه» خوانده شد.':'')+'</p>'+inp('syem','ایمیل','email')+inp('sypw','رمز (حداقل 6 کاراکتر)','password')+'<div class="two"><button class="btn blk" data-syin="1">ورود</button><button class="btn g blk" data-syup="1">ساخت حساب</button></div>'+(c.from==='own'?'<button class="lnk" data-syreset="1">تغییر آدرس سرور</button>':'')+'</div>';
  else body='<div class="rw2"><span class="ico t">'+ic('🔑')+'</span><div class="tx"><b dir="ltr" class="sye">'+esc(auth.email||'')+'</b><small>'+(shared?'نشست مشترک با اپ «بودجه»':'حساب همگام‌سازی')+'</small></div><button class="mini" data-syout="1">خروج</button></div>'
   +'<button class="rw2" data-synow="1"><span class="ico b">'+ic('☁')+'</span><div class="tx"><b>همگام‌سازی الان</b><small id="systat">'+esc(statusText())+'</small></div><span class="ar">‹</span></button>';
  const top=auth&&cfgOk()?'':'<div class="rw2"><span class="ico b">'+ic('☁')+'</span><div class="tx"><b>همگام‌سازی آنلاین</b><small id="systat">'+esc(statusText())+'</small></div></div>';
@@ -128,7 +128,7 @@ function settingsHTML(){if(!A)return '';const c=cfg(),ic=A.uiIcon,inp=(id,ph,t,v
 function setSt(s,m){st.s=s;st.m=m||'';const el=document.getElementById('systat');if(el)el.textContent=statusText()}
 function rerender(){if(A&&A.R.tab==='set'){const y=window.scrollY;A.render();window.scrollTo(0,y)}}
 async function authCall(kind){const em=(document.getElementById('syem')||{}).value||'',pw=(document.getElementById('sypw')||{}).value||'';
- if(!em.trim()||pw.length<6){msg='ایمیل و رمز (حداقل ۶ کاراکتر) را وارد کن';rerender();return}
+ if(!em.trim()||pw.length<6){msg='ایمیل و رمز (حداقل 6 کاراکتر) را وارد کن';rerender();return}
  msg='…';const el=document.querySelector('.symsg');if(el)el.textContent=msg;
  try{const c=cfg(),r=await fetch(c.url+(kind==='in'?'/auth/v1/token?grant_type=password':'/auth/v1/signup'),{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify({email:em.trim(),password:pw})});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.msg||j.error_description||j.message||('HTTP '+r.status));
