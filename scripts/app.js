@@ -134,8 +134,8 @@ function vHome(){
  return '<div class="hd"><button class="tdbtn num" data-today="1" aria-label="برو به امروز">'+jp(T)[2]+'</button><div class="ttl"><h1>'+title+'</h1><small>'+WD[wd(sel)]+' '+j[2]+' '+JM[j[1]-1]+' '+j[0]+' · <span class="lvl">'+uiIcon('level')+'سطح <span class="num">'+(D.stats.lv||1)+'</span></span></small></div><button class="pill" data-flt="1" aria-label="فیلتر: '+fl+'">'+fl+uiIcon('chev-d')+'</button></div>'
  +'<div class="wk"><button data-wk="-1" aria-label="هفته قبل">'+uiIcon('chev-r')+'</button><span class="num">'+wj1[2]+' '+JM[wj1[1]-1]+' تا '+wj2[2]+' '+JM[wj2[1]-1]+'</span><button data-wk="1" aria-label="هفته بعد">'+uiIcon('chev-l')+'</button></div>'
  +'<div class="strip" id="strip">'+strip+'</div>'
- +'<div class="sum'+(all.length&&avg>=1?' done':'')+'"><div class="l"><span>'+(all.length?'<b class="num">'+doneN+'</b> از <b class="num">'+all.length+'</b> عادت کامل شد':'—')+'</span><b class="num">'+Math.round(avg*100)+'%'+'</b></div><div class="bar'+(avg>=1?' done':'')+'"><i style="width:'+(avg*100).toFixed(1)+'%"></i></div></div>'
- +ns+'<div>'+body+'</div>'}
+ +'<div class="hlist">'+body+'</div>' +'<div class="sum'+(all.length&&avg>=1?' done':'')+'"><div class="l"><span>'+(all.length?'<b class="num">'+doneN+'</b> از <b class="num">'+all.length+'</b> عادت کامل شد':'—')+'</span><b class="num">'+Math.round(avg*100)+'%'+'</b></div><div class="bar'+(avg>=1?' done':'')+'"><i style="width:'+(avg*100).toFixed(1)+'%"></i></div></div>'
+ +'<div class="hfoot">'+ns+'</div>'}
 
 function clock(ms){const s=Math.floor(ms/1000);return pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60)}
 
@@ -741,7 +741,7 @@ function vSet(){
  +'<div class="gt">داده‌ها</div><div class="grp">'+sbtn('💾','t','ذخیره‌ی بکاپ','فایل کامل برای نگهداری','data-bk')+sbtn('📥','t','بازیابی از بکاپ','','data-rs')+sbtn('📊','b','خروجی CSV','برای اکسل و گوگل‌شیت','data-csv')+sbtn('📤','b','واردکردن CSV','با همان قالب خروجی','data-csvin')+'</div>'
  +'<div class="gt">پاک‌سازی</div><div class="grp"><button class="rw2 dng" data-wipe="1"><span class="ico r">'+uiIcon('🗑')+'</span><div class="tx"><b>پاک کردن همه‌ی داده‌ها</b><small>این کار برگشت‌پذیر نیست</small></div></button></div>'
  +'<input type="file" id="rsf" accept=".json,application/json" hidden><input type="file" id="csvf" accept=".csv,text/csv" hidden>'
- +'<div class="ver">عادت‌ها · نسخه‌ی <span dir="ltr">1.4.1</span></div>'}
+ +'<div class="ver">عادت‌ها · نسخه‌ی <span dir="ltr">1.4.2</span></div>'}
 if(window.matchMedia)try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if((D.set.mode||'dark')==='auto')applyTheme()})}catch(e){}
 
 
