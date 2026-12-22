@@ -191,38 +191,54 @@ function nSave(d,t){const n=D.notes[d]||{t:'',m:0};n.t=t;if(n.t.trim()||n.m)D.no
 function nFlush(){const x=$('#ntx');if(x&&R.nt){clearTimeout(R.nt);R.nt=0;nSave(R.sel,x.value)}if(x)delete x.dataset.dirty}
 function nGrow(x){if(!x)return;x.style.height='auto';x.style.height=Math.max(150,x.scrollHeight+2)+'px'}
 function nStatus(txt,state){const w=$('#nwc');if(w)w.textContent=nWords(txt)+' کلمه';const st=$('#nst');if(st){st.dataset.s=state;st.innerHTML=state==='saving'?'در حال ذخیره…':(state==='ok'?uiIcon('check')+' ذخیره شد':'')}}
+const NTAG=/#([\p{L}\p{N}_\u200c]+)/gu;
+const nTags=t=>{const o=[];(t||'').replace(NTAG,(m,x)=>{if(!o.includes(x))o.push(x)});return o};
+function nFmt(t,q){let h=esc(t);if(q){const e=esc(q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');h=h.replace(new RegExp(e,'g'),m=>'<mark>'+m+'</mark>')}return h.replace(/#([\p{L}\p{N}_\u200c]+)/gu,'<span class="ntg">#$1</span>')}
+function nStreak(){const T=todayIso();let d=(D.notes[T]&&D.notes[T].t&&D.notes[T].t.trim())?T:addDays(T,-1),c=0;while(D.notes[d]&&(D.notes[d].t||'').trim()){c++;d=addDays(d,-1)}return c}
+function jIso(y,m,dd){const g=j2g(y,m,dd);return g[0]+'-'+pad(g[1])+'-'+pad(g[2])}
+function nPast(sel){const j=jp(sel),out=[];const c=[['یک هفته پیش',addDays(sel,-7)],['یک ماه پیش',j[1]>1?jIso(j[0],j[1]-1,Math.min(j[2],30)):jIso(j[0]-1,12,Math.min(j[2],29))],['یک سال پیش',jIso(j[0]-1,j[1],Math.min(j[2],j[1]===12?29:j[2]))]];
+ c.forEach(([l,d])=>{const x=D.notes[d];if(x&&((x.t||'').trim()||x.m))out.push([l,d,x])});
+ if(!out.length)return '';
+ return '<div class="card npast"><div class="nh"><h3>'+uiIcon('📅')+' همین روز در گذشته</h3></div>'+out.map(([l,d,x])=>'<button class="npi" data-nd="'+d+'" data-m="'+(x.m||0)+'"><span class="npl"><b>'+l+'</b><small class="num">'+WD[wd(d)]+' '+jl(d)+'</small></span>'+(x.m?'<span class="nmo">'+moodIcon(x.m)+MOOD_LABELS[x.m-1]+'</span>':'')+'<span class="np">'+((x.t||'').trim()?nFmt((x.t||'').replace(/\s+/g,' ').trim().slice(0,160)):'<i>بدون متن</i>')+'</span></button>').join('')+'</div>'}
 function nList(){
- const q=(R.nq||'').trim(),T=todayIso();
+ const q=(R.nq||'').trim(),T=todayIso(),tg=R.ntag||'';
  let ks=Object.keys(D.notes).filter(d=>d<=T).sort().reverse();
+ if(tg)ks=ks.filter(d=>nTags(D.notes[d].t).includes(tg));
  if(q)ks=ks.filter(d=>(D.notes[d].t||'').includes(q)||jl(d).includes(q)||MOOD_LABELS[(D.notes[d].m||0)-1]===q);
- if(!ks.length)return '<p class="nempty">'+(q?'یادداشتی با «'+esc(q)+'» پیدا نشد.':'هنوز یادداشتی ننوشته‌ای. از همین امروز شروع کن.')+'</p>';
- const lim=R.nlim||15,shown=ks.slice(0,lim);let html='',cur='';
+ if(!ks.length)return '<p class="nempty">'+(q||tg?'یادداشتی با «'+esc(q||'#'+tg)+'» پیدا نشد.':'هنوز یادداشتی ننوشته‌ای. از همین امروز شروع کن.')+'</p>';
+ const lim=R.nlim||15,shown=ks.slice(0,lim);let html=(q||tg)?'<p class="nres num">'+ks.length+' یادداشت</p>':'',cur='';
  shown.forEach(d=>{const j=jp(d),mk=JM[j[1]-1]+' '+j[0];if(mk!==cur){cur=mk;html+='<div class="nmh num">'+mk+'</div>'}
   const x=D.notes[d],t=(x.t||'').replace(/\s+/g,' ').trim();
-  html+='<button class="nt2'+(d===R.sel?' on':'')+'" data-nd="'+d+'" data-m="'+(x.m||0)+'"'+(d===R.sel?' aria-current="date"':'')+'><span class="nd num"><b>'+j[2]+'</b><small>'+WD[wd(d)]+'</small></span><span class="nb"><span class="nmo">'+(x.m?moodIcon(x.m)+MOOD_LABELS[x.m-1]:'بدون حال')+'</span><span class="np">'+(t?esc(t.slice(0,180)):'<i>بدون متن</i>')+'</span></span></button>'});
+  let pv=t;if(q&&t.indexOf(q)>60)pv='…'+t.slice(t.indexOf(q)-30);
+  html+='<button class="nt2'+(d===R.sel?' on':'')+'" data-nd="'+d+'" data-m="'+(x.m||0)+'"'+(d===R.sel?' aria-current="date"':'')+'><span class="nd num"><b>'+j[2]+'</b><small>'+WD[wd(d)]+'</small></span><span class="nb"><span class="nmo">'+(x.m?moodIcon(x.m)+MOOD_LABELS[x.m-1]:'بدون حال')+'</span><span class="np">'+(t?nFmt(pv.slice(0,180),q):'<i>بدون متن</i>')+'</span></span></button>'});
  if(ks.length>lim)html+='<button class="btn g blk nmore" data-nmore="1">'+(ks.length-lim)+' یادداشت قدیمی‌تر</button>';
  return html}
+function nTagBar(){const c={};Object.keys(D.notes).forEach(d=>nTags(D.notes[d].t).forEach(t=>c[t]=(c[t]||0)+1));const ts=Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,10);if(!ts.length)return '';
+ return '<div class="ntags" role="group" aria-label="برچسب‌ها">'+ts.map(t=>'<button type="button" data-ntag="'+esc(t)+'" class="'+(R.ntag===t?'on':'')+'" aria-pressed="'+(R.ntag===t)+'">#'+esc(t)+' <small class="num">'+c[t]+'</small></button>').join('')+'</div>'}
 function nMoodStrip(){
- const T=todayIso();let cells='',sum=0,c=0;
- for(let i=29;i>=0;i--){const d=addDays(T,-i),m=(D.notes[d]||{}).m||0;if(m){sum+=m;c++}
+ const T=todayIso();let cells='',sum=0,c=0;const cnt=[0,0,0,0,0,0];
+ for(let i=29;i>=0;i--){const d=addDays(T,-i),m=(D.notes[d]||{}).m||0;if(m){sum+=m;c++;cnt[m]++}
   cells+='<button class="mc'+(d===R.sel?' on':'')+'" data-nd="'+d+'" data-m="'+m+'" style="--h:'+(m?18+m*14:8)+'%" aria-label="'+WD[wd(d)]+' '+jl(d)+': '+(m?MOOD_LABELS[m-1]:'ثبت نشده')+'"><i></i></button>'}
  if(!c)return '';
  const av=sum/c,ai=Math.round(av);
- return '<div class="card nmood"><div class="nh"><h3>حالِ 30 روز اخیر</h3><span class="nav2" data-m="'+ai+'">'+moodIcon(ai)+' میانگین: '+MOOD_LABELS[ai-1]+' <b class="num">('+av.toFixed(1)+')</b></span></div><div class="mstrip" role="group" aria-label="حال 30 روز اخیر">'+cells+'</div><div class="mlg num"><span>30 روز پیش</span><span>'+c+' روز ثبت شده</span><span>امروز</span></div></div>'}
+ const dist='<div class="mdist" aria-hidden="true">'+[5,4,3,2,1].map(m=>cnt[m]?'<i data-m="'+m+'" style="flex:'+cnt[m]+'"></i>':'').join('')+'</div><div class="mdl">'+[5,4,3,2,1].filter(m=>cnt[m]).map(m=>'<span data-m="'+m+'"><i></i>'+MOOD_LABELS[m-1]+' <b class="num">'+cnt[m]+'</b></span>').join('')+'</div>';
+ return '<div class="card nmood"><div class="nh"><h3>حالِ 30 روز اخیر</h3><span class="nav2" data-m="'+ai+'">'+moodIcon(ai)+' میانگین: '+MOOD_LABELS[ai-1]+' <b class="num">('+av.toFixed(1)+')</b></span></div><div class="mstrip" role="group" aria-label="حال 30 روز اخیر">'+cells+'</div><div class="mlg num"><span>30 روز پیش</span><span>امروز</span></div>'+dist+'</div>'}
 function vNotes(){
- const sel=R.sel,T=todayIso(),n=D.notes[sel]||{t:'',m:0},isT=sel===T,st=dayStat(sel);
+ const sel=R.sel,T=todayIso(),n=D.notes[sel]||{t:'',m:0},isT=sel===T,st=dayStat(sel),has=!!(n.t||n.m),sk=nStreak();
  let done=0;D.habits.forEach(h=>{if(active(h,sel)&&h.ty!=='bad'&&prog(h,sel)>=1)done++});
  const ctx=st.fz?'روز فریز':(st.n?'عادت‌ها: <b class="num">'+Math.round(st.p*100)+'%</b> · '+'<span class="num">'+done+' از '+st.n+'</span> کامل':'عادتی برای این روز نبود');
+ const entry='<div class="card nentry"><div class="nh"><h3>حالت چطور بود؟</h3>'+(n.m?'<span class="nsel" data-m="'+n.m+'">'+MOOD_LABELS[n.m-1]+'</span>':'')+'</div><div class="moods2" role="radiogroup" aria-label="حال">'+MOOD_LABELS.map((label,i)=>'<button type="button" role="radio" data-mood="'+(i+1)+'" data-m="'+(i+1)+'" class="'+(n.m===i+1?'on':'')+'" aria-checked="'+(n.m===i+1)+'">'+moodIcon(i+1)+'<span>'+label+'</span></button>').join('')+'</div>'
+ +'<div class="ndiv"></div><textarea id="ntx" aria-label="یادداشت روز" placeholder="'+(isT?'از امروزت بنویس؛ یک خط هم کافی است. با # برچسب بزن، مثل ‎#ورزش':'از این روز چه یادت هست؟')+'">'+esc(n.t||'')+'</textarea>'
+ +'<div class="nps" aria-label="سرنخ برای نوشتن">'+NPROMPTS.map((x,i)=>'<button type="button" data-np="'+i+'">'+x+'</button>').join('')+'</div>'
+ +'<div class="nft"><span id="nwc" class="num">'+nWords(n.t)+' کلمه</span><span id="nst" aria-live="polite" data-s="'+(has?'ok':'')+'">'+(has?uiIcon('check')+' ذخیره شد':'')+'</span>'+(has?'<button class="ndel" data-nshare="1" aria-label="اشتراک‌گذاری یادداشت">'+uiIcon('📤')+'</button><button class="ndel" data-ndel="1" aria-label="پاک کردن یادداشت این روز">'+uiIcon('🗑')+'</button>':'')+'</div></div>';
+ const hist='<div class="card nhist"><div class="nh"><h3>همه‌ی یادداشت‌ها</h3><span class="nc num">'+Object.keys(D.notes).length+'</span></div>'
+ +(sk>=2?'<p class="nstk">'+uiIcon('🔥')+' <b class="num">'+sk+'</b> روز پیاپی نوشتی</p>':'')
+ +'<label class="nsrch">'+uiIcon('🔍')+'<input id="nsq" type="search" placeholder="جستجو در یادداشت‌ها" aria-label="جستجو در یادداشت‌ها" value="'+esc(R.nq||'')+'" autocomplete="off"></label><div id="ntb">'+nTagBar()+'</div><div id="nlist">'+nList()+'</div></div>';
  return '<div class="hd"><div class="ttl"><h1>یادداشت روز</h1><small>'+(isT?'امروز چطور گذشت؟':'برگشتی به '+jl(sel))+'</small></div></div>'
  +'<div class="ndate"><button data-nn="-1" aria-label="روز قبل">'+uiIcon('chev-r')+'</button><div class="ndc"><b class="num">'+WD[wd(sel)]+' '+jl(sel)+'</b><small>'+ctx+'</small></div>'
  +(isT?'<button disabled aria-label="روز بعد">'+uiIcon('chev-l')+'</button>':'<button data-nn="1" aria-label="روز بعد">'+uiIcon('chev-l')+'</button>')+'</div>'
  +(isT?'':'<button class="ntoday" data-ntoday="1">برگرد به امروز</button>')
- +'<div class="card nmc"><div class="nh"><h3>حالت چطور بود؟</h3>'+(n.m?'<span class="nsel" data-m="'+n.m+'">'+MOOD_LABELS[n.m-1]+'</span>':'')+'</div><div class="moods2" role="radiogroup" aria-label="حال">'+MOOD_LABELS.map((label,i)=>'<button type="button" role="radio" data-mood="'+(i+1)+'" data-m="'+(i+1)+'" class="'+(n.m===i+1?'on':'')+'" aria-checked="'+(n.m===i+1)+'">'+moodIcon(i+1)+'<span>'+label+'</span></button>').join('')+'</div></div>'
- +'<div class="card ned"><textarea id="ntx" aria-label="یادداشت روز" placeholder="'+(isT?'از امروزت بنویس؛ یک خط هم کافی است…':'از این روز چه یادت هست؟')+'">'+esc(n.t||'')+'</textarea>'
- +'<div class="nps" aria-label="سرنخ برای نوشتن">'+NPROMPTS.map((x,i)=>'<button type="button" data-np="'+i+'">'+x+'</button>').join('')+'</div>'
- +'<div class="nft"><span id="nwc" class="num">'+nWords(n.t)+' کلمه</span><span id="nst" aria-live="polite" data-s="'+((n.t||n.m)?'ok':'')+'">'+((n.t||n.m)?uiIcon('check')+' ذخیره شد':'')+'</span>'+((n.t||n.m)?'<button class="ndel" data-ndel="1" aria-label="پاک کردن یادداشت این روز">'+uiIcon('🗑')+'</button>':'')+'</div></div>'
- +nMoodStrip()
- +'<div class="card nhist"><div class="nh"><h3>همه‌ی یادداشت‌ها</h3><span class="num nc">'+Object.keys(D.notes).length+'</span></div><label class="nsrch">'+uiIcon('🔍')+'<input id="nsq" type="search" placeholder="جستجو در یادداشت‌ها" aria-label="جستجو در یادداشت‌ها" value="'+esc(R.nq||'')+'" autocomplete="off"></label><div id="nlist">'+nList()+'</div></div>'}
+ +'<div class="ngrid"><div class="ncol">'+entry+nPast(sel)+'</div><div class="ncol">'+nMoodStrip()+hist+'</div></div>'}
 
 /* settings */
 function render(){
@@ -347,6 +363,8 @@ document.addEventListener('click',e=>{
  if(el=t.closest('[data-mood]')){const d=R.sel,x=$('#ntx'),keep=x?x.value:null;if(keep!==null){clearTimeout(R.nt);nSave(d,keep)}const n=D.notes[d]||{t:keep||'',m:0},m=+el.dataset.mood;n.m=n.m===m?0:m;if(n.t||n.m)D.notes[d]=n;else delete D.notes[d];save();checkBadges();vib();R.keepScroll=1;render();R.keepScroll=0;return}
  if(el=t.closest('[data-np]')){const x=$('#ntx');if(!x)return;const p=NPROMPTS[+el.dataset.np];const v=x.value.replace(/\s+$/,'');x.value=(v?v+'\n\n':'')+p+' ';x.dataset.dirty='1';nGrow(x);x.focus();x.setSelectionRange(x.value.length,x.value.length);x.dispatchEvent(new Event('input',{bubbles:true}));return}
  if(t.closest('[data-ntoday]')){nFlush();R.sel=todayIso();render();window.scrollTo({top:0,behavior:'smooth'});return}
+ if(el=t.closest('[data-ntag]')){const g=el.dataset.ntag;R.ntag=R.ntag===g?'':g;R.nlim=15;const B=$('#ntb'),L=$('#nlist');if(B)B.innerHTML=nTagBar();if(L)L.innerHTML=nList();vib();return}
+ if(t.closest('[data-nshare]')){nFlush();const n=D.notes[R.sel]||{};const txt=WD[wd(R.sel)]+' '+jl(R.sel)+(n.m?' · حال: '+MOOD_LABELS[n.m-1]:'')+'\n\n'+(n.t||'');if(navigator.share){navigator.share({text:txt}).catch(()=>{})}else if(navigator.clipboard){navigator.clipboard.writeText(txt).then(()=>toast('یادداشت کپی شد'))}return}
  if(t.closest('[data-nmore]')){R.nlim=(R.nlim||15)+15;const L=$('#nlist');if(L)L.innerHTML=nList();return}
  if(t.closest('[data-ndel]')){const d=R.sel;askSheet('پاک کردن یادداشت','یادداشت و حالِ '+WD[wd(d)]+' '+jl(d)+' پاک می‌شود.','پاک کن',()=>{const old=D.notes[d];delete D.notes[d];save();closeSheet();const x=$('#ntx');if(x){x.value='';delete x.dataset.dirty}render();toast('یادداشت پاک شد')});return}
  if(t.closest('[data-vib]')){D.set.vib=!D.set.vib;save();if(D.set.vib)vib();render();return}
@@ -778,7 +796,7 @@ function vSet(){
  +'<div class="gt">داده‌ها</div><div class="grp">'+sbtn('💾','t','ذخیره‌ی بکاپ','فایل کامل برای نگهداری','data-bk')+sbtn('📥','t','بازیابی از بکاپ','','data-rs')+sbtn('📊','b','خروجی CSV','برای اکسل و گوگل‌شیت','data-csv')+sbtn('📤','b','واردکردن CSV','با همان قالب خروجی','data-csvin')+'</div>'
  +'<div class="gt">پاک‌سازی</div><div class="grp"><button class="rw2 dng" data-wipe="1"><span class="ico r">'+uiIcon('🗑')+'</span><div class="tx"><b>پاک کردن همه‌ی داده‌ها</b><small>این کار برگشت‌پذیر نیست</small></div></button></div>'
  +'<input type="file" id="rsf" accept=".json,application/json" hidden><input type="file" id="csvf" accept=".csv,text/csv" hidden>'
- +'<div class="ver">عادت‌ها · نسخه‌ی <span dir="ltr">1.5.0</span></div>'}
+ +'<div class="ver">عادت‌ها · نسخه‌ی <span dir="ltr">1.5.1</span></div>'}
 if(window.matchMedia)try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if((D.set.mode||'dark')==='auto')applyTheme()})}catch(e){}
 
 
