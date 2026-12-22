@@ -1092,3 +1092,49 @@ html[data-mode="dark"]{--m1:#f87171;--m2:#fb923c;--m3:#facc15;--m4:#a3e635;--m5:
 .mdl span{display:inline-flex;align-items:center;gap:5px}
 .mdl span i{width:8px;height:8px;border-radius:50%;background:var(--mc)}
 @media (prefers-reduced-motion:reduce){.moods2 button.on .mood-svg,#nst .ui-ico{animation:none}}
+
+/* ---------- v1.5.2: habit colours, custom emoji, theme-aware surfaces ---------- */
+.fem{display:flex;align-items:center;gap:10px;background:var(--s2);border:1px solid var(--line);border-radius:14px;padding:0 12px;margin-bottom:8px}
+.fem:focus-within{border-color:var(--y)}
+.fem-p{font-size:22px;line-height:1;flex:none;width:28px;text-align:center}
+.fem input{border:0;background:transparent;padding:11px 0;min-height:44px;font-size:var(--fs-2)}
+.fem input:focus{outline:none;box-shadow:none;border:0}
+.grid .emoji-fallback{font-size:22px;line-height:1}
+.grid.c{row-gap:8px}
+.fcc{display:flex;align-items:center;gap:10px;margin-top:10px;min-height:44px;padding:6px 12px;border-radius:14px;background:var(--s2);border:1px solid var(--line);position:relative;cursor:pointer;font-size:var(--fs-2);color:var(--g)}
+.fccw{width:28px;height:28px;border-radius:50%;flex:none;background:conic-gradient(#ef4444,#f59e0b,#eab308,#22c55e,#06b6d4,#3b82f6,#8b5cf6,#ec4899,#ef4444);box-shadow:inset 0 0 0 5px var(--s2),inset 0 0 0 14px var(--c)}
+.fcc input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+
+/* every non-gold palette derives its surfaces from its own colours */
+html[data-palette="tiffany"][data-mode="light"],html[data-palette="sky"][data-mode="light"]{
+  --bg:color-mix(in srgb,var(--y) 5%,#fdfdfb);
+  --page:radial-gradient(70rem 38rem at 95% -10%,rgba(var(--yr),.12),transparent 58%),radial-gradient(46rem 34rem at 0% 55%,rgba(var(--tr),.07),transparent 62%),var(--bg);
+  --s1:color-mix(in srgb,var(--y) 2%,#fff);
+  --s2:color-mix(in srgb,var(--y) 9%,#fdfdfb);
+  --s3:color-mix(in srgb,var(--y) 20%,#e6e8e6);
+  --sheet:var(--s1);
+  --line:color-mix(in srgb,var(--y) 16%,rgba(40,50,48,.10));
+  --sum-bg:linear-gradient(125deg,color-mix(in srgb,var(--y) 12%,#fff) 0%,color-mix(in srgb,var(--t) 9%,#fff) 100%);
+  --sum-border:rgba(var(--yr),.18);
+  --freeze-bg:color-mix(in srgb,var(--t) 12%,#fff);
+  --freeze-fg:color-mix(in srgb,var(--t) 60%,#000);
+}
+html[data-palette="tiffany"][data-mode="dark"],html[data-palette="sky"][data-mode="dark"]{
+  --bg:color-mix(in srgb,var(--y) 7%,#0e1213);
+  --page:radial-gradient(65rem 40rem at 96% -14%,rgba(var(--yr),.12),transparent 62%),radial-gradient(48rem 35rem at 0% 55%,rgba(var(--tr),.09),transparent 65%),var(--bg);
+  --s1:color-mix(in srgb,var(--y) 9%,#151a1b);
+  --s2:color-mix(in srgb,var(--y) 12%,#1b2122);
+  --s3:color-mix(in srgb,var(--y) 20%,#2c3436);
+  --sheet:var(--s1);
+  --sum-bg:linear-gradient(125deg,color-mix(in srgb,var(--y) 22%,#151a1b) 0%,color-mix(in srgb,var(--t) 16%,#151a1b) 100%);
+  --sum-border:rgba(var(--yr),.16);
+  --freeze-bg:color-mix(in srgb,var(--t) 22%,#151a1b);
+  --freeze-fg:color-mix(in srgb,var(--t) 35%,#fff);
+}
+html[data-palette="tiffany"] .brand-mark,html[data-palette="sky"] .brand-mark{background:linear-gradient(145deg,color-mix(in srgb,var(--y) 80%,#000),var(--y));box-shadow:0 8px 16px rgba(var(--yr),.2),inset 0 1px 0 rgba(255,255,255,.3)}
+html:not([data-palette="bee"]) .nav button.on,html:not([data-palette="bee"]) .pill{color:var(--y-ink)}
+html:not([data-palette="bee"]) .sk{color:var(--y-ink)}
+html[data-palette="tiffany"] ::selection,html[data-palette="sky"] ::selection{background:rgba(var(--yr),.3)}
+html[data-palette="tiffany"] #foc,html[data-palette="sky"] #foc{background:radial-gradient(56rem 40rem at 50% 12%,color-mix(in srgb,var(--y) 55%,#0b1214),#0c1214 70%)}
+html[data-palette="tiffany"] .fz button,html[data-palette="sky"] .fz button{background:color-mix(in srgb,var(--t) 75%,#000)}
+html[data-palette="tiffany"] .hc.hz,html[data-palette="sky"] .hc.hz{background:var(--y)}
