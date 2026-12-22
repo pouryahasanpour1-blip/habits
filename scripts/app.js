@@ -96,7 +96,12 @@ habits:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L6.8 5M3.5 12l
 notes:'<path d="M5 3h10l4 4v14H5z"/><path d="M9 11h6M9 15h6"/>',
 set:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'};
 const TABS=[['home','امروز'],['stats','آمار'],['habits','عادت‌ها'],['notes','یادداشت'],['set','تنظیمات']];
-function renderNav(){$('#nav').innerHTML=TABS.map(t=>'<button data-nav="'+t[0]+'" class="'+(R.tab===t[0]?'on':'')+'"'+(R.tab===t[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[t[0]]+'</svg><span>'+t[1]+'</span></button>').join('');
+let navX=null,navY=null;window.addEventListener('resize',()=>{navX=null;if(typeof R!=='undefined'&&R.tab)renderNav()});const RM=()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+function pageIn(dir){const V=$('#v');if(!V||RM())return;document.documentElement.style.setProperty('--pd',dir);let k=V.children.length===1&&V.firstElementChild.children.length>1?V.firstElementChild.children:V.children;Array.from(k).slice(0,9).forEach((el,i)=>{el.style.setProperty('--i',i);el.classList.remove('pg-in');void el.offsetWidth;el.classList.add('pg-in')});clearTimeout(pageIn.t);pageIn.t=setTimeout(()=>V.querySelectorAll('.pg-in').forEach(el=>el.classList.remove('pg-in')),900)}
+function renderNav(){const N=$('#nav');N.innerHTML='<span class="nav-pill" aria-hidden="true"></span>'+TABS.map(t=>'<button data-nav="'+t[0]+'" class="'+(R.tab===t[0]?'on':'')+'"'+(R.tab===t[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[t[0]]+'</svg><span>'+t[1]+'</span></button>').join('');
+ const b=N.querySelector('button.on'),pl=N.querySelector('.nav-pill');if(b&&pl){const x=b.offsetLeft,w=b.offsetWidth,h=b.offsetHeight,y=b.offsetTop;pl.style.width=w+'px';pl.style.height=h+'px';pl.style.top=y+'px';
+  if(navX!==null&&(navX!==x||pl.dataset.y!==String(y))&&!RM()){pl.style.transition='none';pl.style.transform='translateX('+navX+'px)';pl.style.top=(navY??y)+'px';pl.offsetWidth;pl.style.transition='';pl.style.top=y+'px';pl.offsetWidth;pl.style.transition='';pl.classList.add('mv');setTimeout(()=>pl.classList.remove('mv'),420)}
+  pl.style.transform='translateX('+x+'px)';navX=x;navY=y}
  $('#fab').classList.toggle('on',R.tab==='habits')}
 
 function vHome(){
@@ -323,7 +328,11 @@ setInterval(()=>{if(!D.timer)return;const a=$('#tbt'),b=$('#tmv'),s=clock(Date.n
 function bump(id,delta){const h=H(id);if(!h)return;const d=R.sel;const before=val(id,d);setVal(id,d,before+delta);vib();R.pop=id;render();R.pop=null;
  const el=document.querySelector('[data-row="'+id+'"]');if(el){el.classList.add('pop')}
  if(before<h.tg&&val(id,d)>=h.tg){cheer(h)}checkAllDone()}
-function go(tab){if(R.tab==='notes')nFlush();R.tab=tab;closeSheet();window.scrollTo(0,0);render()}
+function go(tab){if(tab===R.tab&&!R.sheet){window.scrollTo({top:0,behavior:RM()?'auto':'smooth'});return}
+ if(R.tab==='notes')nFlush();const ix=t=>TABS.findIndex(x=>x[0]===t),dir=ix(tab)>=ix(R.tab)?1:-1;closeSheet();
+ const swap=()=>{R.tab=tab;window.scrollTo(0,0);render();pageIn(dir)};
+ if(!RM()&&document.startViewTransition&&tab!==R.tab){document.documentElement.style.setProperty('--pd',dir);document.documentElement.classList.add('vt-page');try{const vt=document.startViewTransition(swap);vt.finished.finally(()=>document.documentElement.classList.remove('vt-page'))}catch(e){document.documentElement.classList.remove('vt-page');swap()}}
+ else swap()}
 function shiftWeek(n){R.sel=addDays(R.sel,7*n);render()}
 function shiftMonth(n){let y=R.stY,m=R.stM+n;if(m>12){m=1;y++}if(m<1){m=12;y--}R.stY=y;R.stM=m;render()}
 function backup(){const blob=new Blob([JSON.stringify(D)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='habits-backup-'+todayIso()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('بکاپ ذخیره شد')}
@@ -354,7 +363,7 @@ document.addEventListener('click',e=>{
  if(t.closest('[data-flt]')){R.flt={all:'todo',todo:'done',done:'all'}[R.flt];render();return}
  if(el=t.closest('[data-wk]')){shiftWeek(+el.dataset.wk);return}
  if(t.closest('[data-add]')){openForm(null);return}
- if(el=t.closest('[data-go]')){R.sel=el.dataset.go;R.tab='home';window.scrollTo(0,0);render();return}
+ if(el=t.closest('[data-go]')){R.sel=el.dataset.go;R.tab='home';window.scrollTo(0,0);render();pageIn(-1);return}
  if(el=t.closest('[data-sf]')){R.stF=el.dataset.sf||null;render();return}
  if(el=t.closest('[data-mn]')){shiftMonth(+el.dataset.mn);return}
  if(el=t.closest('[data-mv]')){const p=el.dataset.mv.split(':'),i=D.habits.findIndex(h=>h.id===p[0]),j=i+ +p[1];if(i>-1&&j>=0&&j<D.habits.length){const x=D.habits[i];D.habits[i]=D.habits[j];D.habits[j]=x;save();render()}return}
@@ -800,7 +809,7 @@ function vSet(){
  +'<div class="gt">داده‌ها</div><div class="grp">'+sbtn('💾','t','ذخیره‌ی بکاپ','فایل کامل برای نگهداری','data-bk')+sbtn('📥','t','بازیابی از بکاپ','','data-rs')+sbtn('📊','b','خروجی CSV','برای اکسل و گوگل‌شیت','data-csv')+sbtn('📤','b','واردکردن CSV','با همان قالب خروجی','data-csvin')+'</div>'
  +'<div class="gt">پاک‌سازی</div><div class="grp"><button class="rw2 dng" data-wipe="1"><span class="ico r">'+uiIcon('🗑')+'</span><div class="tx"><b>پاک کردن همه‌ی داده‌ها</b><small>این کار برگشت‌پذیر نیست</small></div></button></div>'
  +'<input type="file" id="rsf" accept=".json,application/json" hidden><input type="file" id="csvf" accept=".csv,text/csv" hidden>'
- +'<div class="ver">عادت‌ها · نسخه‌ی <span dir="ltr">1.5.2</span></div>'}
+ +'<div class="ver">عادت‌ها · نسخه‌ی <span dir="ltr">1.5.3</span></div>'}
 if(window.matchMedia)try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if((D.set.mode||'dark')==='auto')applyTheme()})}catch(e){}
 
 
