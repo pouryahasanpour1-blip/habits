@@ -1138,3 +1138,36 @@ html[data-palette="tiffany"] ::selection,html[data-palette="sky"] ::selection{ba
 html[data-palette="tiffany"] #foc,html[data-palette="sky"] #foc{background:radial-gradient(56rem 40rem at 50% 12%,color-mix(in srgb,var(--y) 55%,#0b1214),#0c1214 70%)}
 html[data-palette="tiffany"] .fz button,html[data-palette="sky"] .fz button{background:color-mix(in srgb,var(--t) 75%,#000)}
 html[data-palette="tiffany"] .hc.hz,html[data-palette="sky"] .hc.hz{background:var(--y)}
+
+/* ---------- v1.5.3: page transitions + sliding nav pill ---------- */
+:root{--pg-ease:cubic-bezier(.22,1,.36,1);--pg-dur:420ms;--pg-dist:18px;--pd:1}
+.nav{isolation:isolate}
+.nav button{position:relative;z-index:1}
+.nav button.on,html[data-mode="light"] .nav button.on,html[data-mode="dark"] .nav button.on{background:transparent}
+.nav-pill{position:absolute;left:0;z-index:0;border-radius:18px;background:rgba(var(--yr),.16);transition:transform 380ms var(--pg-ease),width 380ms var(--pg-ease),top 380ms var(--pg-ease);pointer-events:none}
+html[data-mode="dark"] .nav-pill{background:rgba(var(--yr),.22)}
+.nav-pill.mv{animation:pill-squish 380ms var(--pg-ease)}
+@keyframes pill-squish{40%{scale:1.12 .9}100%{scale:1 1}}
+.nav button.on svg{animation:nav-ico 420ms var(--pg-ease)}
+@keyframes nav-ico{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-3px) scale(1.12)}100%{transform:none}}
+
+.pg-in{animation:pg-in var(--pg-dur) var(--pg-ease) both;animation-delay:calc(var(--i,0) * 38ms)}
+@keyframes pg-in{from{opacity:0;transform:translate3d(calc(var(--pd) * var(--pg-dist) * -1),10px,0) scale(.985);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+
+/* outgoing page (View Transitions where supported, e.g. iOS 18+) */
+html.vt-page #v{view-transition-name:page}
+html.vt-page .nav{view-transition-name:navbar}
+html.vt-page #fab.on{view-transition-name:fab}
+::view-transition-group(navbar),::view-transition-group(fab){animation:none}
+::view-transition-old(navbar),::view-transition-new(navbar),::view-transition-old(fab),::view-transition-new(fab){animation:none}
+::view-transition-old(root),::view-transition-new(root){animation:none}
+::view-transition-group(page){animation-duration:0s}
+::view-transition-old(page){animation:pg-out 170ms cubic-bezier(.4,0,1,1) both}
+::view-transition-new(page){animation:none}
+@keyframes pg-out{to{opacity:0;transform:translate3d(calc(var(--pd) * 22px),0,0) scale(.985);filter:blur(3px)}}
+
+@media (prefers-reduced-motion: reduce){
+  .pg-in,.nav-pill.mv,.nav button.on svg{animation:none!important}
+  .nav-pill{transition:none}
+  ::view-transition-old(page){animation:none}
+}
