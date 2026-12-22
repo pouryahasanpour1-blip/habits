@@ -185,13 +185,44 @@ function vHabits(){
 
 /* notes */
 const MOOD_LABELS=['خیلی بد','کمی بد','معمولی','خوب','عالی'];const moodIcon=i=>HabitIcons.mood(i);
+const NPROMPTS=['امروز چه چیزی خوب بود؟','چه چیزی سخت بود؟','بابت چه چیزی ممنونم؟','از امروز چه یاد گرفتم؟','فردا می‌خواهم…'];
+const nWords=t=>{const x=(t||'').trim();return x?x.split(/\s+/).length:0};
+function nSave(d,t){const n=D.notes[d]||{t:'',m:0};n.t=t;if(n.t.trim()||n.m)D.notes[d]=n;else delete D.notes[d];save();checkBadges()}
+function nFlush(){const x=$('#ntx');if(x&&R.nt){clearTimeout(R.nt);R.nt=0;nSave(R.sel,x.value)}if(x)delete x.dataset.dirty}
+function nGrow(x){if(!x)return;x.style.height='auto';x.style.height=Math.max(150,x.scrollHeight+2)+'px'}
+function nStatus(txt,state){const w=$('#nwc');if(w)w.textContent=nWords(txt)+' کلمه';const st=$('#nst');if(st){st.dataset.s=state;st.innerHTML=state==='saving'?'در حال ذخیره…':(state==='ok'?uiIcon('check')+' ذخیره شد':'')}}
+function nList(){
+ const q=(R.nq||'').trim(),T=todayIso();
+ let ks=Object.keys(D.notes).filter(d=>d<=T).sort().reverse();
+ if(q)ks=ks.filter(d=>(D.notes[d].t||'').includes(q)||jl(d).includes(q)||MOOD_LABELS[(D.notes[d].m||0)-1]===q);
+ if(!ks.length)return '<p class="nempty">'+(q?'یادداشتی با «'+esc(q)+'» پیدا نشد.':'هنوز یادداشتی ننوشته‌ای. از همین امروز شروع کن.')+'</p>';
+ const lim=R.nlim||15,shown=ks.slice(0,lim);let html='',cur='';
+ shown.forEach(d=>{const j=jp(d),mk=JM[j[1]-1]+' '+j[0];if(mk!==cur){cur=mk;html+='<div class="nmh num">'+mk+'</div>'}
+  const x=D.notes[d],t=(x.t||'').replace(/\s+/g,' ').trim();
+  html+='<button class="nt2'+(d===R.sel?' on':'')+'" data-nd="'+d+'" data-m="'+(x.m||0)+'"'+(d===R.sel?' aria-current="date"':'')+'><span class="nd num"><b>'+j[2]+'</b><small>'+WD[wd(d)]+'</small></span><span class="nb"><span class="nmo">'+(x.m?moodIcon(x.m)+MOOD_LABELS[x.m-1]:'بدون حال')+'</span><span class="np">'+(t?esc(t.slice(0,180)):'<i>بدون متن</i>')+'</span></span></button>'});
+ if(ks.length>lim)html+='<button class="btn g blk nmore" data-nmore="1">'+(ks.length-lim)+' یادداشت قدیمی‌تر</button>';
+ return html}
+function nMoodStrip(){
+ const T=todayIso();let cells='',sum=0,c=0;
+ for(let i=29;i>=0;i--){const d=addDays(T,-i),m=(D.notes[d]||{}).m||0;if(m){sum+=m;c++}
+  cells+='<button class="mc'+(d===R.sel?' on':'')+'" data-nd="'+d+'" data-m="'+m+'" style="--h:'+(m?18+m*14:8)+'%" aria-label="'+WD[wd(d)]+' '+jl(d)+': '+(m?MOOD_LABELS[m-1]:'ثبت نشده')+'"><i></i></button>'}
+ if(!c)return '';
+ const av=sum/c,ai=Math.round(av);
+ return '<div class="card nmood"><div class="nh"><h3>حالِ 30 روز اخیر</h3><span class="nav2" data-m="'+ai+'">'+moodIcon(ai)+' میانگین: '+MOOD_LABELS[ai-1]+' <b class="num">('+av.toFixed(1)+')</b></span></div><div class="mstrip" role="group" aria-label="حال 30 روز اخیر">'+cells+'</div><div class="mlg num"><span>30 روز پیش</span><span>'+c+' روز ثبت شده</span><span>امروز</span></div></div>'}
 function vNotes(){
- const sel=R.sel,n=D.notes[sel]||{t:'',m:0};
- const recent=Object.keys(D.notes).sort().reverse().slice(0,20).map(d=>{const x=D.notes[d];return '<button class="nt" data-nd="'+d+'"><span class="e">'+(x.m?moodIcon(x.m):uiIcon('📝'))+'</span><div><b class="num">'+WD[wd(d)]+' '+jl(d)+'</b><span>'+esc((x.t||'').replace(/\s+/g,' ').slice(0,70)||'بدون متن')+'</span></div></button>'}).join('');
- return '<div class="hd"><div class="ttl"><h1>یادداشت روز</h1><small>امروز چطور گذشت؟</small></div></div>'
- +'<div class="mnav"><button data-nn="-1" aria-label="روز قبل">'+uiIcon('chev-r')+'</button><b class="num">'+WD[wd(sel)]+' '+jl(sel)+'</b><button data-nn="1" aria-label="روز بعد">'+uiIcon('chev-l')+'</button></div>'
- +'<div class="card"><div class="moods">'+MOOD_LABELS.map((label,i)=>'<button type="button" data-mood="'+(i+1)+'" class="'+(n.m===i+1?'on':'')+'" aria-label="حال: '+label+'" title="'+label+'" aria-pressed="'+(n.m===i+1)+'">'+moodIcon(i+1)+'</button>').join('')+'</div><textarea id="ntx" aria-label="یادداشت روز" placeholder="هر چیزی که می‌خواهی ثبت کنی…">'+esc(n.t||'')+'</textarea></div>'
- +(recent?'<div class="card"><h3>یادداشت‌های اخیر</h3>'+recent+'</div>':'')}
+ const sel=R.sel,T=todayIso(),n=D.notes[sel]||{t:'',m:0},isT=sel===T,st=dayStat(sel);
+ let done=0;D.habits.forEach(h=>{if(active(h,sel)&&h.ty!=='bad'&&prog(h,sel)>=1)done++});
+ const ctx=st.fz?'روز فریز':(st.n?'عادت‌ها: <b class="num">'+Math.round(st.p*100)+'%</b> · '+'<span class="num">'+done+' از '+st.n+'</span> کامل':'عادتی برای این روز نبود');
+ return '<div class="hd"><div class="ttl"><h1>یادداشت روز</h1><small>'+(isT?'امروز چطور گذشت؟':'برگشتی به '+jl(sel))+'</small></div></div>'
+ +'<div class="ndate"><button data-nn="-1" aria-label="روز قبل">'+uiIcon('chev-r')+'</button><div class="ndc"><b class="num">'+WD[wd(sel)]+' '+jl(sel)+'</b><small>'+ctx+'</small></div>'
+ +(isT?'<button disabled aria-label="روز بعد">'+uiIcon('chev-l')+'</button>':'<button data-nn="1" aria-label="روز بعد">'+uiIcon('chev-l')+'</button>')+'</div>'
+ +(isT?'':'<button class="ntoday" data-ntoday="1">برگرد به امروز</button>')
+ +'<div class="card nmc"><div class="nh"><h3>حالت چطور بود؟</h3>'+(n.m?'<span class="nsel" data-m="'+n.m+'">'+MOOD_LABELS[n.m-1]+'</span>':'')+'</div><div class="moods2" role="radiogroup" aria-label="حال">'+MOOD_LABELS.map((label,i)=>'<button type="button" role="radio" data-mood="'+(i+1)+'" data-m="'+(i+1)+'" class="'+(n.m===i+1?'on':'')+'" aria-checked="'+(n.m===i+1)+'">'+moodIcon(i+1)+'<span>'+label+'</span></button>').join('')+'</div></div>'
+ +'<div class="card ned"><textarea id="ntx" aria-label="یادداشت روز" placeholder="'+(isT?'از امروزت بنویس؛ یک خط هم کافی است…':'از این روز چه یادت هست؟')+'">'+esc(n.t||'')+'</textarea>'
+ +'<div class="nps" aria-label="سرنخ برای نوشتن">'+NPROMPTS.map((x,i)=>'<button type="button" data-np="'+i+'">'+x+'</button>').join('')+'</div>'
+ +'<div class="nft"><span id="nwc" class="num">'+nWords(n.t)+' کلمه</span><span id="nst" aria-live="polite" data-s="'+((n.t||n.m)?'ok':'')+'">'+((n.t||n.m)?uiIcon('check')+' ذخیره شد':'')+'</span>'+((n.t||n.m)?'<button class="ndel" data-ndel="1" aria-label="پاک کردن یادداشت این روز">'+uiIcon('🗑')+'</button>':'')+'</div></div>'
+ +nMoodStrip()
+ +'<div class="card nhist"><div class="nh"><h3>همه‌ی یادداشت‌ها</h3><span class="num nc">'+Object.keys(D.notes).length+'</span></div><label class="nsrch">'+uiIcon('🔍')+'<input id="nsq" type="search" placeholder="جستجو در یادداشت‌ها" aria-label="جستجو در یادداشت‌ها" value="'+esc(R.nq||'')+'" autocomplete="off"></label><div id="nlist">'+nList()+'</div></div>'}
 
 /* settings */
 function render(){
@@ -201,6 +232,7 @@ function render(){
  V.innerHTML=f();renderNav();if(R.tab==='stats')heatScroll();
  Object.keys(keep).forEach(id=>{const el=document.getElementById(id);if(el&&V.contains(el)){el.value=keep[id][0];el.dataset.dirty='1';if(keep[id][1]){try{el.focus({preventScroll:true});el.setSelectionRange(keep[id][1][0],keep[id][1][1])}catch(e){}}}});
  if(R.keepScroll){window.scrollTo(0,y)}
+ if(R.tab==='notes')nGrow($('#ntx'))
 }
 
 /* ---------- log sheet ---------- */
@@ -274,7 +306,7 @@ setInterval(()=>{if(!D.timer)return;const a=$('#tbt'),b=$('#tmv'),s=clock(Date.n
 function bump(id,delta){const h=H(id);if(!h)return;const d=R.sel;const before=val(id,d);setVal(id,d,before+delta);vib();R.pop=id;render();R.pop=null;
  const el=document.querySelector('[data-row="'+id+'"]');if(el){el.classList.add('pop')}
  if(before<h.tg&&val(id,d)>=h.tg){cheer(h)}checkAllDone()}
-function go(tab){R.tab=tab;closeSheet();window.scrollTo(0,0);render()}
+function go(tab){if(R.tab==='notes')nFlush();R.tab=tab;closeSheet();window.scrollTo(0,0);render()}
 function shiftWeek(n){R.sel=addDays(R.sel,7*n);render()}
 function shiftMonth(n){let y=R.stY,m=R.stM+n;if(m>12){m=1;y++}if(m<1){m=12;y--}R.stY=y;R.stM=m;render()}
 function backup(){const blob=new Blob([JSON.stringify(D)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='habits-backup-'+todayIso()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('بکاپ ذخیره شد')}
@@ -310,9 +342,13 @@ document.addEventListener('click',e=>{
  if(el=t.closest('[data-mn]')){shiftMonth(+el.dataset.mn);return}
  if(el=t.closest('[data-mv]')){const p=el.dataset.mv.split(':'),i=D.habits.findIndex(h=>h.id===p[0]),j=i+ +p[1];if(i>-1&&j>=0&&j<D.habits.length){const x=D.habits[i];D.habits[i]=D.habits[j];D.habits[j]=x;save();render()}return}
  if(el=t.closest('[data-edit]')){openForm(el.dataset.edit);return}
- if(el=t.closest('[data-nn]')){R.sel=addDays(R.sel,+el.dataset.nn);render();return}
- if(el=t.closest('[data-nd]')){R.sel=el.dataset.nd;render();return}
- if(el=t.closest('[data-mood]')){const d=R.sel,n=D.notes[d]||{t:'',m:0},m=+el.dataset.mood;n.m=n.m===m?0:m;if(n.t||n.m)D.notes[d]=n;else delete D.notes[d];save();checkBadges();vib();const x=$('#ntx');const keep=x?x.value:'';render();if($('#ntx'))$('#ntx').value=keep;return}
+ if(el=t.closest('[data-nn]')){nFlush();const nd=addDays(R.sel,+el.dataset.nn);if(nd>todayIso())return;R.sel=nd;render();return}
+ if(el=t.closest('[data-nd]')){nFlush();R.sel=el.dataset.nd;render();if(R.tab==='notes')window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return}
+ if(el=t.closest('[data-mood]')){const d=R.sel,x=$('#ntx'),keep=x?x.value:null;if(keep!==null){clearTimeout(R.nt);nSave(d,keep)}const n=D.notes[d]||{t:keep||'',m:0},m=+el.dataset.mood;n.m=n.m===m?0:m;if(n.t||n.m)D.notes[d]=n;else delete D.notes[d];save();checkBadges();vib();R.keepScroll=1;render();R.keepScroll=0;return}
+ if(el=t.closest('[data-np]')){const x=$('#ntx');if(!x)return;const p=NPROMPTS[+el.dataset.np];const v=x.value.replace(/\s+$/,'');x.value=(v?v+'\n\n':'')+p+' ';x.dataset.dirty='1';nGrow(x);x.focus();x.setSelectionRange(x.value.length,x.value.length);x.dispatchEvent(new Event('input',{bubbles:true}));return}
+ if(t.closest('[data-ntoday]')){nFlush();R.sel=todayIso();render();window.scrollTo({top:0,behavior:'smooth'});return}
+ if(t.closest('[data-nmore]')){R.nlim=(R.nlim||15)+15;const L=$('#nlist');if(L)L.innerHTML=nList();return}
+ if(t.closest('[data-ndel]')){const d=R.sel;askSheet('پاک کردن یادداشت','یادداشت و حالِ '+WD[wd(d)]+' '+jl(d)+' پاک می‌شود.','پاک کن',()=>{const old=D.notes[d];delete D.notes[d];save();closeSheet();const x=$('#ntx');if(x){x.value='';delete x.dataset.dirty}render();toast('یادداشت پاک شد')});return}
  if(t.closest('[data-vib]')){D.set.vib=!D.set.vib;save();if(D.set.vib)vib();render();return}
  if(t.closest('[data-bk]')){backup();return}
  if(t.closest('[data-rs]')){$('#rsf').click();return}
@@ -370,7 +406,8 @@ document.addEventListener('click',e=>{
  if(t.closest('[data-fdel]')){const id=F.id,hn=(H(id)||{}).n||'';askSheet('حذف عادت','عادت «'+esc(hn)+'» و همه‌ی سوابقش حذف می‌شود.','حذف',()=>{D.habits=D.habits.filter(h=>h.id!==id);Object.keys(D.logs).forEach(d=>{delete D.logs[d][id];if(!Object.keys(D.logs[d]).length)delete D.logs[d]});if(D.timer&&D.timer.id===id)D.timer=null;save();closeSheet();render();toast('عادت حذف شد')});return}
 });
 document.addEventListener('input',e=>{
- if(e.target.id==='ntx'){clearTimeout(R.nt);const v=e.target.value,d=R.sel;R.nt=setTimeout(()=>{const n=D.notes[d]||{t:'',m:0};n.t=v;if(n.t.trim()||n.m)D.notes[d]=n;else delete D.notes[d];save();checkBadges()},350)}
+ if(e.target.id==='ntx'){clearTimeout(R.nt);const x=e.target,v=x.value,d=R.sel;nGrow(x);nStatus(v,'saving');R.nt=setTimeout(()=>{R.nt=0;nSave(d,v);nStatus(v,(v.trim()||(D.notes[d]||{}).m)?'ok':'')},450)}
+ if(e.target.id==='nsq'){R.nq=e.target.value;R.nlim=15;const L=$('#nlist');if(L)L.innerHTML=nList()}
 });
 document.addEventListener('change',e=>{
  if(e.target.id==='csvf'&&e.target.files[0]){importCsv(e.target.files[0]);e.target.value=''}
@@ -741,7 +778,7 @@ function vSet(){
  +'<div class="gt">داده‌ها</div><div class="grp">'+sbtn('💾','t','ذخیره‌ی بکاپ','فایل کامل برای نگهداری','data-bk')+sbtn('📥','t','بازیابی از بکاپ','','data-rs')+sbtn('📊','b','خروجی CSV','برای اکسل و گوگل‌شیت','data-csv')+sbtn('📤','b','واردکردن CSV','با همان قالب خروجی','data-csvin')+'</div>'
  +'<div class="gt">پاک‌سازی</div><div class="grp"><button class="rw2 dng" data-wipe="1"><span class="ico r">'+uiIcon('🗑')+'</span><div class="tx"><b>پاک کردن همه‌ی داده‌ها</b><small>این کار برگشت‌پذیر نیست</small></div></button></div>'
  +'<input type="file" id="rsf" accept=".json,application/json" hidden><input type="file" id="csvf" accept=".csv,text/csv" hidden>'
- +'<div class="ver">عادت‌ها · نسخه‌ی <span dir="ltr">1.4.4</span></div>'}
+ +'<div class="ver">عادت‌ها · نسخه‌ی <span dir="ltr">1.5.0</span></div>'}
 if(window.matchMedia)try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if((D.set.mode||'dark')==='auto')applyTheme()})}catch(e){}
 
 
@@ -867,3 +904,5 @@ window.__app={D:()=>D,R:R,render:render,save:save,toast:toast,esc:esc,uiIcon:uiI
  setD:o=>{D=norm(o);applyTheme();checkBadges(true);if(!R.sheet)render()},norm:norm,seed:seed,key:KEY};
 if(window.HabitSync)HabitSync.init(window.__app);
 })();
+
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&R.nt){clearTimeout(R.nt);R.nt=0;const x=$('#ntx');if(x)nSave(R.sel,x.value)}});
