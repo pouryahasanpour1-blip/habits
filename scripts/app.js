@@ -15,7 +15,7 @@ const num=s=>{const v=parseFloat(toEn(s));return isFinite(v)?v:NaN};
 const nf=v=>(Math.round(v*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const hexA=(h,a)=>{const n=parseInt(h.slice(1),16);return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')'};
-function habitColor(h){if(!D||D.set.theme!=='bee')return h.c;const dark=document.documentElement.dataset.mode==='dark',c=String(h.c||'').toUpperCase(),bee=dark?{yellow:'#F2C94C',tiffany:'#81D8D0',gray:'#AEB9BB',charcoal:'#3D474A'}:{yellow:'#F2C94C',tiffany:'#0F766E',gray:'#667174',charcoal:'#30383B'};if(['#D97706','#C2410C','#F2C94C'].includes(c))return bee.yellow;if(['#059669','#0F766E','#0369A1'].includes(c))return bee.tiffany;if(['#1D4ED8','#475569'].includes(c))return bee.gray;if(c==='#7C3AED')return bee.charcoal;return bee.tiffany;}
+function habitColor(h){if(!D||D.set.theme!=='bee')return h.c;const dark=document.documentElement.dataset.mode==='dark',c=String(h.c||'').toUpperCase(),bee=dark?{yellow:'#F2C94C',tiffany:'#81D8D0',gray:'#AEB9BB',charcoal:'#3D474A'}:{yellow:'#F2C94C',tiffany:'#0F766E',gray:'#667174',charcoal:'#30383B'};if(['#D97706','#C2410C','#F2C94C'].includes(c))return bee.yellow;if(['#059669','#0F766E','#0369A1'].includes(c))return bee.tiffany;if(['#1D4ED8','#475569'].includes(c))return bee.gray;if(c==='#7C3AED')return bee.charcoal;if(c==='#0369A1')return bee.tiffany;return h.c;}
 
 /* ---------- Jalali ---------- */
 function g2j(gy,gm,gd){const gdm=[0,31,59,90,120,151,181,212,243,273,304,334];let jy=gy>1600?979:0;gy-=gy>1600?1600:621;const gy2=gm>2?gy+1:gy;let days=365*gy+~~((gy2+3)/4)-~~((gy2+99)/100)+~~((gy2+399)/400)-80+gd+gdm[gm-1];jy+=33*~~(days/12053);days%=12053;jy+=4*~~(days/1461);days%=1461;if(days>365){jy+=~~((days-1)/365);days=(days-1)%365}const jm=days<186?1+~~(days/31):7+~~((days-186)/30);const jd=1+(days<186?days%31:(days-186)%30);return[jy,jm,jd]}
@@ -30,8 +30,9 @@ const jl=s=>{const j=jp(s);return j[2]+' '+JM[j[1]-1]};
 
 /* ---------- data ---------- */
 const KEY='habit-tracker-v1';
-const COLORS=['#D97706','#059669','#0F766E','#1D4ED8','#7C3AED','#C2410C','#475569','#0369A1'];
-const CNAMES=['کهربایی','سبز','سبزآبی','آبی','بنفش','نارنجی','خاکستری','لاجوردی'];
+const COLORS=['#D97706','#059669','#0F766E','#1D4ED8','#7C3AED','#C2410C','#475569','#0369A1','#DC2626','#E11D48','#DB2777','#C026D3','#9333EA','#4F46E5','#2563EB','#0284C7','#0891B2','#0D9488','#16A34A','#65A30D','#CA8A04','#EA580C','#92400E','#1F2937'];
+const CNAMES=['کهربایی','سبز','سبزآبی','آبی','بنفش','نارنجی','خاکستری','لاجوردی','قرمز','سرخابی','صورتی','ارغوانی','بنفش روشن','نیلی','آبی روشن','آسمانی','فیروزه‌ای','تیفانی','سبز چمنی','لیمویی','خردلی','نارنجی روشن','قهوه‌ای','زغالی'];
+const firstG=v=>{v=(v||'').trim();if(!v)return '';try{if(window.Intl&&Intl.Segmenter){for(const x of new Intl.Segmenter('fa',{granularity:'grapheme'}).segment(v))return x.segment}}catch(e){}return Array.from(v)[0]};
 const EMOJI=['💻','📚','💪','💧','🪥','🧘','🏃','🍎','😴','💰','📈','✍️','🎯','🧠','🚶','🥗','💊','🎸','🧹','📵','☀️','🙏','🎨','🌱'];
 function seed(){const t=todayIso();const all=[0,1,2,3,4,5,6];return{v:1,habits:[
 {id:uid(),n:'کار',e:'💻',c:'#475569',ty:'min',tg:360,u:'',days:[0,1,2,3,4],cr:t},
@@ -280,7 +281,7 @@ function refreshLog(){if(R.sheet&&R.sheet.t==='log'){const y=$('#sheet').scrollT
 let F=null;
 function newForm(){return{id:null,n:'',e:EMOJI[0],c:COLORS[1],ty:'cnt',tv:'',tu:'m',u:'',rm:'',st:'',cost:'',bcat:'',days:[0,1,2,3,4,5,6]}}
 function formFrom(h){const f={id:h.id,n:h.n,e:h.e,c:h.c,ty:h.ty,u:h.u||'',days:h.days.slice(),rm:h.rm||'',st:(h.st||[]).join('\n'),cost:h.cost?String(h.cost):'',bcat:h.bcat||'',tu:'m',tv:String(h.tg)};if(h.ty==='min'&&h.tg%60===0){f.tu='h';f.tv=String(h.tg/60)}return f}
-function sync(){if(!F||!$('#fn'))return;F.n=$('#fn').value;if($('#ft'))F.tv=$('#ft').value;if($('#fu'))F.u=$('#fu').value;if($('#fe')&&$('#fe').value.trim())F.e=Array.from($('#fe').value.trim())[0]||F.e;if($('#ftu'))F.tu=$('#ftu').value;if($('#fr'))F.rm=$('#fr').value;if($('#fst'))F.st=$('#fst').value;if($('#fcost'))F.cost=$('#fcost').value;if($('#fbc'))F.bcat=$('#fbc').value}
+function sync(){if(!F||!$('#fn'))return;F.n=$('#fn').value;if($('#ft'))F.tv=$('#ft').value;if($('#fu'))F.u=$('#fu').value;if($('#fe')&&$('#fe').value.trim())F.e=firstG($('#fe').value)||F.e;if($('#ftu'))F.tu=$('#ftu').value;if($('#fr'))F.rm=$('#fr').value;if($('#fst'))F.st=$('#fst').value;if($('#fcost'))F.cost=$('#fcost').value;if($('#fbc'))F.bcat=$('#fbc').value}
 function formSheet(){
  R.sheet={t:'form'};
  const em=EMOJI.slice();if(!em.includes(F.e))em.unshift(F.e);
@@ -292,8 +293,8 @@ function formSheet(){
  else tg='<div class="rw"><input id="ft" inputmode="decimal" autocomplete="off" aria-label="مقدار هدف" placeholder="مقدار هدف" value="'+esc(F.tv)+'"><input id="fu" autocomplete="off" aria-label="واحد" placeholder="واحد (تومان، صفحه…)" value="'+esc(F.u)+'"></div>';
  openSheet('<div class="sh"><span class="e">'+hi(F.e)+'</span><div><b>'+(F.id?'ویرایش عادت':'عادت جدید')+'</b></div></div>'
  +'<input id="fn" autocomplete="off" aria-label="اسم عادت" placeholder="اسم عادت" maxlength="40" value="'+esc(F.n)+'">'
- +'<div class="lbl">آیکن</div><div class="grid">'+em.map(e=>'<button type="button" data-fe="'+e+'" class="'+(F.e===e?'on':'')+'" aria-pressed="'+(F.e===e)+'" aria-label="آیکن عادت: '+iconName(e)+'" title="'+iconName(e)+'">'+hi(e)+'</button>').join('')+'</div>'
- +'<div class="lbl">رنگ</div><div class="grid c">'+COLORS.map((c,i)=>'<button type="button" data-fc="'+c+'" class="'+(F.c===c?'on':'')+'" style="background:'+c+'" aria-label="رنگ '+CNAMES[i]+'" aria-pressed="'+(F.c===c)+'"></button>').join('')+'</div>'
+ +'<div class="lbl">آیکن</div><label class="fem"><span class="fem-p" aria-hidden="true">'+(EMOJI.includes(F.e)?'😀':esc(F.e))+'</span><input id="fe" autocomplete="off" enterkeyhint="done" aria-label="ایموجی دلخواه از کیبورد" placeholder="ایموجی دلخواه از کیبورد گوشی…" value=""></label><div class="grid">'+em.map(e=>'<button type="button" data-fe="'+e+'" class="'+(F.e===e?'on':'')+'" aria-pressed="'+(F.e===e)+'" aria-label="آیکن عادت: '+iconName(e)+'" title="'+iconName(e)+'">'+hi(e)+'</button>').join('')+'</div>'
+ +'<div class="lbl">رنگ</div><div class="grid c">'+COLORS.map((c,i)=>'<button type="button" data-fc="'+c+'" class="'+(F.c===c?'on':'')+'" style="background:'+c+'" aria-label="رنگ '+CNAMES[i]+'" title="'+CNAMES[i]+'" aria-pressed="'+(F.c===c)+'"></button>').join('')+(COLORS.includes(F.c)?'':'<button type="button" data-fc="'+esc(F.c)+'" class="on" style="background:'+esc(F.c)+'" aria-label="رنگ دلخواه" aria-pressed="true"></button>')+'</div><label class="fcc"><span class="fccw" style="--c:'+esc(F.c)+'"></span><span>رنگ دلخواه</span><input id="fcc" type="color" value="'+esc(/^#[0-9a-f]{6}$/i.test(F.c)?F.c:'#059669')+'" aria-label="انتخاب رنگ دلخواه"></label>'
  +'<div class="lbl">نوع هدف</div><div class="seg"><button type="button" data-ft="cnt" class="'+(F.ty==='cnt'?'on':'')+'" aria-pressed="'+(F.ty==='cnt')+'">تعدادی</button><button type="button" data-ft="min" class="'+(F.ty==='min'?'on':'')+'" aria-pressed="'+(F.ty==='min')+'">زمانی</button><button type="button" data-ft="amt" class="'+(F.ty==='amt'?'on':'')+'" aria-pressed="'+(F.ty==='amt')+'">مقداری</button><button type="button" data-ft="chk" class="'+(F.ty==='chk'?'on':'')+'" aria-pressed="'+(F.ty==='chk')+'">مراحل</button><button type="button" data-ft="bad" class="'+(F.ty==='bad'?'on':'')+'" aria-pressed="'+(F.ty==='bad')+'">ترک</button></div>'
  +'<div class="lbl">'+(F.ty==='bad'?'هزینه‌ی هر بار (اختیاری)':'هدف روزانه')+'</div>'+tg
  +'<div class="lbl">'+uiIcon('⏰')+' یادآور (اختیاری)</div><div class="rw"><input id="fr" type="time" aria-label="ساعت یادآور" value="'+esc(F.rm||'')+'"><button class="btn g" data-frc="1" style="flex:.5">حذف</button></div>'
@@ -424,10 +425,13 @@ document.addEventListener('click',e=>{
  if(t.closest('[data-fdel]')){const id=F.id,hn=(H(id)||{}).n||'';askSheet('حذف عادت','عادت «'+esc(hn)+'» و همه‌ی سوابقش حذف می‌شود.','حذف',()=>{D.habits=D.habits.filter(h=>h.id!==id);Object.keys(D.logs).forEach(d=>{delete D.logs[d][id];if(!Object.keys(D.logs[d]).length)delete D.logs[d]});if(D.timer&&D.timer.id===id)D.timer=null;save();closeSheet();render();toast('عادت حذف شد')});return}
 });
 document.addEventListener('input',e=>{
+ if(e.target.id==='fe'){const g=firstG(e.target.value);if(g&&F){F.e=g;const hd=document.querySelector('.sh .e');if(hd)hd.innerHTML=hi(g);const p=document.querySelector('.fem-p');if(p)p.textContent=g;document.querySelectorAll('[data-fe]').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed','false')})}}
+ if(e.target.id==='fcc'&&F){sync();F.c=e.target.value;const w=document.querySelector('.fccw');if(w)w.style.setProperty('--c',F.c)}
  if(e.target.id==='ntx'){clearTimeout(R.nt);const x=e.target,v=x.value,d=R.sel;nGrow(x);nStatus(v,'saving');R.nt=setTimeout(()=>{R.nt=0;nSave(d,v);nStatus(v,(v.trim()||(D.notes[d]||{}).m)?'ok':'')},450)}
  if(e.target.id==='nsq'){R.nq=e.target.value;R.nlim=15;const L=$('#nlist');if(L)L.innerHTML=nList()}
 });
 document.addEventListener('change',e=>{
+ if(e.target.id==='fcc'&&F){sync();F.c=e.target.value;formSheet();return}
  if(e.target.id==='csvf'&&e.target.files[0]){importCsv(e.target.files[0]);e.target.value=''}
  if(e.target.id==='nt'&&e.target.value){D.set.nudgeT=e.target.value;save();toast('ساعت یادآور شبانه ذخیره شد')}
  if(e.target.id==='rsf'&&e.target.files[0]){restore(e.target.files[0]);e.target.value=''}});
@@ -441,7 +445,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.id&&(t.tagName===
 
 /* ---------- themes ---------- */
 const THEMES={gold:{n:'کهربایی',y:'#D97706',yr:'217,119,6',t:'#059669',tr:'5,150,105'},tiffany:{n:'جنگلی',y:'#0F766E',yr:'15,118,110',t:'#D97706',tr:'217,119,6'},sky:{n:'لاجوردی',y:'#1D4ED8',yr:'29,78,216',t:'#0F766E',tr:'15,118,110'},bee:{n:'زنبور',y:'#F2C94C',yr:'242,201,76',t:'#0F766E',tr:'15,118,110',tDark:'#81D8D0',tDarkRgb:'129,216,208',tiffany:'#81D8D0',tiffanyRgb:'129,216,208'}};
-function applyTheme(){const key=THEMES[D.set.theme]?D.set.theme:'gold',th=THEMES[key];let m=D.set.mode||'light';if(m==='auto')m=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';const accent=key==='bee'&&m==='dark'?th.tDark:th.t,accentRgb=key==='bee'&&m==='dark'?th.tDarkRgb:th.tr;document.documentElement.dataset.palette=key;document.documentElement.dataset.mode=m;document.documentElement.dataset.ico=D.set.ico==='line'?'line':'normal';const r=document.documentElement.style;r.setProperty('--y',th.y);r.setProperty('--yr',th.yr);r.setProperty('--t',accent);r.setProperty('--tr',accentRgb);r.setProperty('--bee-tiffany',th.tiffany||'#81D8D0');r.setProperty('--bee-tiffany-rgb',th.tiffanyRgb||'129,216,208');r.setProperty('--color-primary',th.y);r.setProperty('--color-on-primary',contrastInk(th.y));r.setProperty('--color-accent',accent);r.setProperty('--color-on-accent',contrastInk(accent));r.setProperty('--color-ring',th.y);const tc=document.getElementById('tcm');if(tc)tc.content=m==='light'?(key==='bee'?'#F1F3F3':'#FFFBEB'):(key==='bee'?'#121719':'#101712')}
+function applyTheme(){const key=THEMES[D.set.theme]?D.set.theme:'gold',th=THEMES[key];let m=D.set.mode||'light';if(m==='auto')m=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';const accent=key==='bee'&&m==='dark'?th.tDark:th.t,accentRgb=key==='bee'&&m==='dark'?th.tDarkRgb:th.tr;document.documentElement.dataset.palette=key;document.documentElement.dataset.mode=m;document.documentElement.dataset.ico=D.set.ico==='line'?'line':'normal';const r=document.documentElement.style;r.setProperty('--y',th.y);r.setProperty('--yr',th.yr);r.setProperty('--t',accent);r.setProperty('--tr',accentRgb);r.setProperty('--bee-tiffany',th.tiffany||'#81D8D0');r.setProperty('--bee-tiffany-rgb',th.tiffanyRgb||'129,216,208');r.setProperty('--color-primary',th.y);r.setProperty('--color-on-primary',contrastInk(th.y));r.setProperty('--color-accent',accent);r.setProperty('--color-on-accent',contrastInk(accent));r.setProperty('--color-ring',th.y);const tc=document.getElementById('tcm');if(tc){const bg=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();tc.content=bg&&bg.charAt(0)==='#'?bg:(m==='light'?(key==='bee'?'#F1F3F3':'#FFFBEB'):(key==='bee'?'#121719':'#101712'))}}
 /* ---------- freeze ---------- */
 function fzRemain(d){const j=jp(d);let c=0;Object.keys(D.frozen).forEach(k=>{const x=jp(k);if(x[0]===j[0]&&x[1]===j[1])c++});return Math.max(0,2-c)}
 function toggleFreeze(){const d=R.sel;if(D.frozen[d]){delete D.frozen[d];save();render();toast('فریز لغو شد');return}
@@ -796,7 +800,7 @@ function vSet(){
  +'<div class="gt">داده‌ها</div><div class="grp">'+sbtn('💾','t','ذخیره‌ی بکاپ','فایل کامل برای نگهداری','data-bk')+sbtn('📥','t','بازیابی از بکاپ','','data-rs')+sbtn('📊','b','خروجی CSV','برای اکسل و گوگل‌شیت','data-csv')+sbtn('📤','b','واردکردن CSV','با همان قالب خروجی','data-csvin')+'</div>'
  +'<div class="gt">پاک‌سازی</div><div class="grp"><button class="rw2 dng" data-wipe="1"><span class="ico r">'+uiIcon('🗑')+'</span><div class="tx"><b>پاک کردن همه‌ی داده‌ها</b><small>این کار برگشت‌پذیر نیست</small></div></button></div>'
  +'<input type="file" id="rsf" accept=".json,application/json" hidden><input type="file" id="csvf" accept=".csv,text/csv" hidden>'
- +'<div class="ver">عادت‌ها · نسخه‌ی <span dir="ltr">1.5.1</span></div>'}
+ +'<div class="ver">عادت‌ها · نسخه‌ی <span dir="ltr">1.5.2</span></div>'}
 if(window.matchMedia)try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if((D.set.mode||'dark')==='auto')applyTheme()})}catch(e){}
 
 
