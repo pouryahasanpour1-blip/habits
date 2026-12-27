@@ -44,7 +44,7 @@ function seed(){const t=todayIso();const all=[0,1,2,3,4,5,6];return{v:1,habits:[
 logs:{},notes:{},set:{vib:true},timer:null}}
 let D;
 let memOnly=false;
-function norm(o){o.logs=o.logs||{};o.notes=o.notes||{};o.set=Object.assign({vib:true,theme:'gold',mode:'light',snd:true,notif:false,nudge:true,nudgeT:'21:00',ico:'normal'},o.set||{});o.frozen=o.frozen||{};o.sub=o.sub||{};o.chal=o.chal||[];o.badges=o.badges||{};o.cel=o.cel||{};o.stats=o.stats||{timerMin:0};o.reviews=o.reviews||{};o.rvx=o.rvx||{};o.habits.forEach(h=>{if(h.rm===undefined)h.rm='';delete h.lk});return o}
+function norm(o){o.logs=o.logs||{};o.notes=o.notes||{};o.set=Object.assign({vib:true,theme:'gold',mode:'light',snd:true,notif:false,nudge:true,nudgeT:'21:00',ico:'normal'},o.set||{});o.frozen=o.frozen||{};o.sub=o.sub||{};o.chal=o.chal||[];o.badges=o.badges||{};o.cel=o.cel||{};o.stats=o.stats||{timerMin:0};o.reviews=o.reviews||{};o.rvx=o.rvx||{};o.habits.forEach(h=>{if(h.rm===undefined)h.rm='';delete h.lk;if(h.sm&&typeof h.sm==='object'){if(!Array.isArray(h.sm.ev))h.sm.ev=[];if(!Array.isArray(h.sm.cv))h.sm.cv=[]}});return o}
 function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&Array.isArray(o.habits)){norm(o);const MC={'#ffd60a':'#ffd23f','#14d1c4':'#1fd1c1','#81d8d0':'#7ee8d2','#4fb3d9':'#5bc0ff','#c7c7cc':'#a9b4c8','#8e9aa6':'#7c8da6','#ffb800':'#ffb547','#f0f0f0':'#edeff3'};o.habits.forEach(h=>{if(MC[h.c])h.c=MC[h.c]});return o}}}catch(e){memOnly=true}return norm(seed())}
 function save(){try{if(window.HabitSync)HabitSync.stamp(D)}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(D));if(window.HabitSync)HabitSync.schedule()}catch(e){if(!memOnly){memOnly=true;toast('حافظه‌ی مرورگر در دسترس نیست؛ داده‌ها بعد از بستن صفحه می‌روند.')}}}
 D=load();save();
@@ -54,8 +54,8 @@ const R={tab:'home',sel:todayIso(),flt:'all',stF:null,stY:0,stM:0,sheet:null};
 const H=id=>D.habits.find(h=>h.id===id);
 const val=(id,d)=>(D.logs[d]&&D.logs[d][id])||0;
 function setVal(id,d,v){v=Math.max(0,Math.round(v*100)/100);if(!D.logs[d])D.logs[d]={};if(v)D.logs[d][id]=v;else delete D.logs[d][id];if(!Object.keys(D.logs[d]).length)delete D.logs[d];save();checkBadges()}
-const pv=(h,v)=>h.ty==='bad'?(v>0?0:1):Math.min(1,v/h.tg);
-const prog=(h,d)=>pv(h,val(h.id,d));
+const pv=(h,v,d)=>h.ty==='bad'?(h.sm&&smCut(SM(h),d||R.sel)?(v<=smCap(h,d||R.sel)?1:0):(v>0?0:1)):Math.min(1,v/h.tg);
+const prog=(h,d)=>pv(h,val(h.id,d),d);
 const active=(h,d)=>h.days.includes(wd(d))&&d>=h.cr;
 function dayStat(d,hid){if(D.frozen[d])return{n:0,p:0,done:false,fz:true};const hs=hid?D.habits.filter(h=>h.id===hid):D.habits;const a=hs.filter(h=>active(h,d));if(!a.length)return{n:0,p:0,done:false};let s=0,all=true;a.forEach(h=>{const p=prog(h,d);s+=p;if(p<1)all=false});return{n:a.length,p:s/a.length,done:all}}
 const vib=()=>{if(D.set.vib&&navigator.vibrate)try{navigator.vibrate(12)}catch(e){}};
@@ -64,7 +64,7 @@ const vib=()=>{if(D.set.vib&&navigator.vibrate)try{navigator.vibrate(12)}catch(e
 function fmin(m){m=Math.round(m);if(m<60)return m+' دقیقه';const h=Math.floor(m/60),r=m%60;return h+' ساعت'+(r?' و '+r+' دقیقه':'')}
 function cp(v){const a=Math.abs(v);const t=x=>String(Math.round(x*10)/10);if(a>=1e9)return t(v/1e9)+' میلیارد';if(a>=1e6)return t(v/1e6)+' میلیون';if(a>=1e4)return t(v/1e3)+' هزار';return nf(v)}
 function valText(h,v,full){
- if(h.ty==='bad')return v>0?'<span class="num">'+nf(v)+'</span> بار لغزش':'پاک';
+ if(h.ty==='bad'){const s=SM(h);if(s&&smCut(s,R.sel))return '<span dir="ltr">'+nf(v)+'/'+smCap(h,R.sel)+'</span> نخ';return v>0?'<span class="num">'+nf(v)+'</span> '+(s?'نخ':'بار لغزش'):'پاک'}
  if(h.ty==='cnt'||h.ty==='chk')return '<span dir="ltr">'+nf(v)+'/'+nf(h.tg)+'</span>';
  if(h.ty==='min')return fmin(v)+' / '+fmin(h.tg);
  if(full)return '<span dir="ltr">'+nf(v)+' / '+nf(h.tg)+'</span>'+(h.u?' '+esc(h.u):'');return cp(v)+' / '+cp(h.tg)}
@@ -82,7 +82,9 @@ function rowHTML(h,v,interactive,sk){
 let tt;
 let askFn=null;
 function askSheet(title,msg,okText,fn){R.sheet={t:'ask'};askFn=fn;openSheet('<div class="sh"><span class="e">'+uiIcon('⚠')+'</span><div><b>'+title+'</b></div></div><p style="color:var(--g);font-size:var(--fs-2);line-height:2;margin:4px 2px 18px">'+msg+'</p><div class="two"><button class="btn r blk" data-askok="1">'+okText+'</button><button class="btn g blk" data-askno="1">انصراف</button></div>')}
-function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms||2200)}
+function toast(m,ms){const t=$('#toast');t.classList.remove('act');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms||2200)}
+function toastAct(m,lab,attr,ms){const t=$('#toast');t.innerHTML='<span>'+esc(m)+'</span><button type="button" '+attr+'="1">'+lab+'</button>';t.classList.add('on','act');clearTimeout(tt);tt=setTimeout(hideToast,ms||5000)}
+function hideToast(){const t=$('#toast');clearTimeout(tt);t.classList.remove('on');setTimeout(()=>{if(!t.classList.contains('on'))t.classList.remove('act')},300)}
 let lastFocus=null;
 function setInert(on){['#app','#nav','#fab'].forEach(s=>{const el=$(s);if(el){if(on)el.setAttribute('inert','');else el.removeAttribute('inert')}})}
 function openSheet(html){const was=$('#bg').classList.contains('on');if(!was)lastFocus=document.activeElement;$('#sb').innerHTML=html;const t=$('#sb .sh b');$('#sheet').setAttribute('aria-label',t?t.textContent:'برگه');$('#bg').classList.add('on');setInert(true);$('#sheet').scrollTop=0;if(!was)try{$('#sheet').focus({preventScroll:true})}catch(e){}}
@@ -121,7 +123,7 @@ function vHome(){
  if(!D.habits.length)body='<div class="empty"><span class="em">'+uiIcon('🌱')+'</span>هنوز عادتی نساخته‌ای.<br><button class="btn" data-add="1" style="margin-top:12px">ساخت اولین عادت</button></div>';
  else if(!all.length)body='<div class="empty"><span class="em">'+uiIcon('🌙')+'</span>برای این روز عادتی برنامه‌ریزی نشده.</div>';
  else if(!list.length)body='<div class="empty"><span class="em">'+uiIcon(R.flt==='todo'?'🎉':'🔍')+'</span>'+(R.flt==='todo'?'همه‌ی عادت‌های این روز کامل شد!':'هنوز هیچ‌کدام کامل نشده.')+'</div>';
- else body=list.map(h=>rowHTML(h,val(h.id,sel),true,sks[h.id])).join('');
+ else{const isT=sel===T;body=(isT?list.filter(h=>SM(h)).map(smCard).join(''):'')+list.filter(h=>!(isT&&SM(h))).map(h=>rowHTML(h,val(h.id,sel),true,sks[h.id])).join('')}
  const fl={all:'همه',todo:'ناتمام',done:'کامل‌شده'}[R.flt];
  const wj1=jp(ws),wj2=jp(addDays(ws,6));
  const fzLeft=fzRemain(sel);
@@ -183,7 +185,7 @@ function vStats(){
 
 /* habits page */
 function sched(h){return h.days.length===7?'هر روز':h.days.map(i=>WS[i]).join('، ')}
-function tgText(h){if(h.ty==='bad'){const sv=savings(h);return 'ترک'+(sv&&sv.amt>0?' · '+uiIcon('💸')+' '+cp(sv.amt)+' تومان نگه داشتی':'')}if(h.ty==='chk')return h.st.length+' مرحله';return h.ty==='cnt'?nf(h.tg)+' بار':h.ty==='min'?fmin(h.tg):nf(h.tg)+(h.u?' '+h.u:'')}
+function tgText(h){if(h.ty==='bad'){const sv=savings(h),sm=SM(h);return (sm?'سیگار · '+smModeLabel(sm):'ترک')+(sv&&sv.amt>0?' · '+uiIcon('💸')+' '+cp(sv.amt)+' تومان نگه داشتی':'')}if(h.ty==='chk')return h.st.length+' مرحله';return h.ty==='cnt'?nf(h.tg)+' بار':h.ty==='min'?fmin(h.tg):nf(h.tg)+(h.u?' '+h.u:'')}
 function sk2(h){return streaks(h.id).cur}
 function vHabits(){
  const items=D.habits.map(h=>'<div class="hl" role="group" aria-label="عادت '+esc(h.n)+'"><button type="button" class="hl-edit" data-edit="'+h.id+'" aria-label="ویرایش عادت '+esc(h.n)+'"><span class="e" style="background:'+hexA(habitColor(h),.18)+'">'+hi(h.e)+'</span><span class="m"><b>'+esc(h.n)+'</b><span class="num">'+tgText(h)+' · '+sched(h)+(h.rm?' · '+uiIcon('⏰')+' '+h.rm:'')+(sk2(h)>=2?' · '+uiIcon('🔥')+' '+sk2(h):'')+'</span></span></button><div class="mv"><button type="button" data-mv="'+h.id+':-1" aria-label="جابه‌جایی '+esc(h.n)+' به بالا">'+uiIcon('up')+'</button><button type="button" data-mv="'+h.id+':1" aria-label="جابه‌جایی '+esc(h.n)+' به پایین">'+uiIcon('down')+'</button></div></div>').join('');
@@ -261,13 +263,14 @@ function render(){
 function niceStep(t){const x=t/10;const p=Math.pow(10,Math.floor(Math.log10(Math.max(x,1))));const m=x/p;return Math.max(1,(m<1.5?1:m<3.5?2:m<7.5?5:10)*p)}
 function logSheet(id){
  const h=H(id);if(!h){closeSheet();return}
+ if(SM(h)&&R.sel===todayIso()){smSheet(h);return}
  R.sheet={t:'log',id:id};
  if(h.ty==='chk'){chkSheet(h);return}
  const d=R.sel,v=val(id,d);
  let q;
  if(h.ty==='bad')q=[-1,1];else if(h.ty==='cnt')q=[-1,1,2,5];else if(h.ty==='min')q=[-5,5,10,15,30,60];else{const s=niceStep(h.tg);q=[-s,s,2*s,5*s,10*s]}
- const unit=h.ty==='min'?'دقیقه':h.ty==='amt'?(h.u||'مقدار'):h.ty==='bad'?'تعداد لغزش':'تعداد';
- const bad=h.ty==='bad'?'<p class="bdh">هر بار که لغزیدی، <b class="num">+1</b> بزن. روزی که لغزشی ثبت نشود، روز پاک حساب می‌شود.</p>'+saveLine(h):'';
+ const unit=h.ty==='min'?'دقیقه':h.ty==='amt'?(h.u||'مقدار'):h.ty==='bad'?(SM(h)?'تعداد نخ':'تعداد لغزش'):'تعداد';
+ const bad=SM(h)?'<p class="bdh">'+(smCut(SM(h),d)?'تعداد نخ‌های این روز را درست کن. سقف این روز <b class="num">'+smCap(h,d)+'</b> نخ است.':'اگر این روز نخی کشیدی، <b class="num">+1</b> بزن.')+'</p>'+saveLine(h):h.ty==='bad'?'<p class="bdh">هر بار که لغزیدی، <b class="num">+1</b> بزن. روزی که لغزشی ثبت نشود، روز پاک حساب می‌شود.</p>'+saveLine(h):'';
  let timer='';
  if(h.ty==='min'){
   if(D.timer&&D.timer.id===id)timer='<div class="tm num" id="tmv">'+clock(Date.now()-D.timer.start)+'</div><button class="btn t blk" data-tstop="1">'+uiIcon('stop')+'توقف و ثبت زمان</button>';
@@ -284,24 +287,24 @@ function refreshLog(){if(R.sheet&&R.sheet.t==='log'){const y=$('#sheet').scrollT
 
 /* ---------- edit sheet ---------- */
 let F=null;
-function newForm(){return{id:null,n:'',e:EMOJI[0],c:COLORS[1],ty:'cnt',tv:'',tu:'m',u:'',rm:'',st:'',cost:'',bcat:'',days:[0,1,2,3,4,5,6]}}
-function formFrom(h){const f={id:h.id,n:h.n,e:h.e,c:h.c,ty:h.ty,u:h.u||'',days:h.days.slice(),rm:h.rm||'',st:(h.st||[]).join('\n'),cost:h.cost?String(h.cost):'',bcat:h.bcat||'',tu:'m',tv:String(h.tg)};if(h.ty==='min'&&h.tg%60===0){f.tu='h';f.tv=String(h.tg/60)}return f}
-function sync(){if(!F||!$('#fn'))return;F.n=$('#fn').value;if($('#ft'))F.tv=$('#ft').value;if($('#fu'))F.u=$('#fu').value;if($('#fe')&&$('#fe').value.trim())F.e=firstG($('#fe').value)||F.e;if($('#ftu'))F.tu=$('#ftu').value;if($('#fr'))F.rm=$('#fr').value;if($('#fst'))F.st=$('#fst').value;if($('#fcost'))F.cost=$('#fcost').value;if($('#fbc'))F.bcat=$('#fbc').value}
+function newForm(){return{id:null,n:'',e:EMOJI[0],c:COLORS[1],ty:'cnt',tv:'',tu:'m',u:'',rm:'',st:'',cost:'',bcat:'',days:[0,1,2,3,4,5,6],sm:null}}
+function formFrom(h){const f={id:h.id,n:h.n,e:h.e,c:h.c,ty:h.ty,u:h.u||'',days:h.days.slice(),rm:h.rm||'',st:(h.st||[]).join('\n'),cost:h.cost?String(h.cost):'',bcat:h.bcat||'',tu:'m',tv:String(h.tg),sm:h.sm?smFormFrom(h):null};if(h.ty==='min'&&h.tg%60===0){f.tu='h';f.tv=String(h.tg/60)}return f}
+function sync(){if(!F||!$('#fn'))return;F.n=$('#fn').value;if($('#ft'))F.tv=$('#ft').value;if($('#fu'))F.u=$('#fu').value;if($('#fe')&&$('#fe').value.trim())F.e=firstG($('#fe').value)||F.e;if($('#ftu'))F.tu=$('#ftu').value;if($('#fr'))F.rm=$('#fr').value;if($('#fst'))F.st=$('#fst').value;if($('#fcost'))F.cost=$('#fcost').value;if($('#fbc'))F.bcat=$('#fbc').value;smSync()}
 function formSheet(){
  R.sheet={t:'form'};
  const em=EMOJI.slice();if(!em.includes(F.e))em.unshift(F.e);
  let tg;
  if(F.ty==='cnt')tg='<input id="ft" inputmode="decimal" autocomplete="off" aria-label="هدف روزانه" placeholder="چند بار در روز؟ مثلاً 8" value="'+esc(F.tv)+'">';
  else if(F.ty==='min')tg='<div class="rw"><input id="ft" inputmode="decimal" autocomplete="off" aria-label="مدت هدف" placeholder="مدت هدف" value="'+esc(F.tv)+'"><select id="ftu" aria-label="واحد زمان"><option value="m"'+(F.tu==='m'?' selected':'')+'>دقیقه</option><option value="h"'+(F.tu==='h'?' selected':'')+'>ساعت</option></select></div>';
- else if(F.ty==='bad')tg=badForm();
+ else if(F.ty==='bad'){const on=!!(F.sm&&F.sm.on);tg='<div class="smp"><button type="button" class="chip txt'+(on?' on':'')+'" data-fsm="1" aria-pressed="'+on+'">'+hi('🚬')+'سیگار</button><span>'+(on?'حالت ترک یا کم کردن را انتخاب کن':'پیش‌تنظیم آماده برای ترک سیگار')+'</span></div>'+(on?smForm():'<div class="lbl">هزینه‌ی هر بار (اختیاری)</div>'+badForm())}
  else if(F.ty==='chk')tg='<textarea id="fst" aria-label="مراحل" placeholder="هر مرحله را در یک خط بنویس؛ مثلاً:&#10;مسواک&#10;آب خوردن&#10;کش‌وقوس" style="min-height:120px">'+esc(F.st||'')+'</textarea>';
  else tg='<div class="rw"><input id="ft" inputmode="decimal" autocomplete="off" aria-label="مقدار هدف" placeholder="مقدار هدف" value="'+esc(F.tv)+'"><input id="fu" autocomplete="off" aria-label="واحد" placeholder="واحد (تومان، صفحه…)" value="'+esc(F.u)+'"></div>';
  openSheet('<div class="sh"><span class="e">'+hi(F.e)+'</span><div><b>'+(F.id?'ویرایش عادت':'عادت جدید')+'</b></div></div>'
- +'<input id="fn" autocomplete="off" aria-label="اسم عادت" placeholder="اسم عادت" maxlength="40" value="'+esc(F.n)+'">'
+ +(F.id?'':'<div class="tpl"><span>قالب آماده:</span><button type="button" class="chip txt" data-tpl="smoke">'+hi('🚬')+'ترک سیگار</button></div>')+'<input id="fn" autocomplete="off" aria-label="اسم عادت" placeholder="اسم عادت" maxlength="40" value="'+esc(F.n)+'">'
  +'<div class="lbl">آیکن</div><label class="fem"><span class="fem-p" aria-hidden="true">'+(EMOJI.includes(F.e)?'😀':esc(F.e))+'</span><input id="fe" autocomplete="off" enterkeyhint="done" aria-label="ایموجی دلخواه از کیبورد" placeholder="ایموجی دلخواه از کیبورد گوشی…" value=""></label><div class="grid">'+em.map(e=>'<button type="button" data-fe="'+e+'" class="'+(F.e===e?'on':'')+'" aria-pressed="'+(F.e===e)+'" aria-label="آیکن عادت: '+iconName(e)+'" title="'+iconName(e)+'">'+hi(e)+'</button>').join('')+'</div>'
  +'<div class="lbl">رنگ</div><div class="grid c">'+COLORS.map((c,i)=>'<button type="button" data-fc="'+c+'" class="'+(F.c===c?'on':'')+'" style="background:'+c+'" aria-label="رنگ '+CNAMES[i]+'" title="'+CNAMES[i]+'" aria-pressed="'+(F.c===c)+'"></button>').join('')+(COLORS.includes(F.c)?'':'<button type="button" data-fc="'+esc(F.c)+'" class="on" style="background:'+esc(F.c)+'" aria-label="رنگ دلخواه" aria-pressed="true"></button>')+'</div><label class="fcc"><span class="fccw" style="--c:'+esc(F.c)+'"></span><span>رنگ دلخواه</span><input id="fcc" type="color" value="'+esc(/^#[0-9a-f]{6}$/i.test(F.c)?F.c:'#059669')+'" aria-label="انتخاب رنگ دلخواه"></label>'
  +'<div class="lbl">نوع هدف</div><div class="seg"><button type="button" data-ft="cnt" class="'+(F.ty==='cnt'?'on':'')+'" aria-pressed="'+(F.ty==='cnt')+'">تعدادی</button><button type="button" data-ft="min" class="'+(F.ty==='min'?'on':'')+'" aria-pressed="'+(F.ty==='min')+'">زمانی</button><button type="button" data-ft="amt" class="'+(F.ty==='amt'?'on':'')+'" aria-pressed="'+(F.ty==='amt')+'">مقداری</button><button type="button" data-ft="chk" class="'+(F.ty==='chk'?'on':'')+'" aria-pressed="'+(F.ty==='chk')+'">مراحل</button><button type="button" data-ft="bad" class="'+(F.ty==='bad'?'on':'')+'" aria-pressed="'+(F.ty==='bad')+'">ترک</button></div>'
- +'<div class="lbl">'+(F.ty==='bad'?'هزینه‌ی هر بار (اختیاری)':'هدف روزانه')+'</div>'+tg
+ +'<div class="lbl">'+(F.ty==='bad'?'پیش‌تنظیم':'هدف روزانه')+'</div>'+tg
  +'<div class="lbl">'+uiIcon('⏰')+' یادآور (اختیاری)</div><div class="rw"><input id="fr" type="time" aria-label="ساعت یادآور" value="'+esc(F.rm||'')+'"><button class="btn g" data-frc="1" style="flex:.5">حذف</button></div>'
  +'<div class="lbl">روزهای هفته</div><div class="dys">'+WS.map((w,i)=>'<button type="button" data-fd="'+i+'" class="'+(F.days.includes(i)?'on':'')+'" aria-label="'+WD[i]+'" aria-pressed="'+F.days.includes(i)+'">'+w+'</button>').join('')+'</div>'
  +'<div class="two" style="margin-top:22px"><button class="btn blk" data-fsave="1">'+(F.id?'ذخیره‌ی تغییرات':'ساخت عادت')+'</button>'+(F.id?'<button class="btn r blk" data-fdel="1" style="flex:.55">حذف</button>':'')+'</div>')}
@@ -312,8 +315,10 @@ function saveForm(){
  if(F.ty==='min'&&F.tu==='h')t*=60;
  if(!F.days.length){toast('حداقل یک روز را انتخاب کن');return}
  const o={n:name,e:F.e,c:F.c,ty:F.ty,tg:t,u:F.ty==='amt'?F.u.trim():'',rm:F.rm||'',st:F.ty==='chk'?F._st:[],cost:F.ty==='bad'?F._cost||0:0,bcat:F.ty==='bad'?F.bcat||'':'',days:F.days.slice().sort()};
- if(F.id){Object.assign(H(F.id),o)}
- else{const T=todayIso();D.habits.push(Object.assign({id:uid(),cr:R.sel<T?R.sel:T},o))}
+ const smOn=F.ty==='bad'&&F.sm&&F.sm.on,old=F.id?H(F.id):null;
+ if(smOn){const s=smBuild(old&&old.sm);if(!s)return;o.sm=s}
+ if(F.id){Object.assign(old,o);if(!smOn&&old.sm)old.sm.off=true;if(smOn&&o.sm.m==='quit'){const qd=iso(new Date(o.sm.q));if(qd<old.cr)old.cr=qd}}
+ else{const T=todayIso();let cr=R.sel<T?R.sel:T;if(smOn&&o.sm.m==='quit'){const qd=iso(new Date(o.sm.q));if(qd<cr)cr=qd}if(smOn&&!o.sm.cs)o.sm.cs=T;D.habits.push(Object.assign({id:uid(),cr:cr},o))}
  save();closeSheet();render();toast(F.id?'تغییرات ذخیره شد':'عادت ساخته شد')}
 
 /* ---------- timer ---------- */
@@ -355,6 +360,19 @@ document.addEventListener('click',e=>{
  if(R.dragged){R.dragged=false;e.preventDefault();return}
  if(t.id==='bg'||t.closest('.grab')){closeSheet();return}
  if(t.closest('#fab')){openForm(null);return}
+ if(t.closest('[data-smundo]')){smUndo();return}
+ if(el=t.closest('[data-smadd]')){smAdd(el.dataset.smadd);return}
+ if(el=t.closest('[data-smsos]')){sosSheet(el.dataset.smsos);return}
+ if(el=t.closest('[data-smslip]')){smSlip(el.dataset.smslip);return}
+ if(el=t.closest('[data-smswitch]')){smSwitch(el.dataset.smswitch);return}
+ if(el=t.closest('[data-smbeat]')){smBeat(el.dataset.smbeat);return}
+ if(t.closest('[data-smbr]')){if(R.br){R.br.t0=Date.now();const c=$('#brc');if(c)c.dataset.ph=''}brTick();return}
+ if(el=t.closest('[data-smi]')){if(!R.br)return;const i=+el.dataset.smi;R.br.i=R.br.i===i?0:i;document.querySelectorAll('[data-smi]').forEach(b=>{const on=+b.dataset.smi===R.br.i;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});vib();return}
+ if(el=t.closest('[data-smg]')){if(!R.br)return;const g=el.dataset.smg,on=!R.br.g.includes(g);R.br.g=on?R.br.g.concat(g):R.br.g.filter(x=>x!==g);el.classList.toggle('on',on);el.setAttribute('aria-pressed',on);vib();return}
+ if(t.closest('[data-tpl]')){sync();F.ty='bad';F.sm=F.sm||smFormNew();F.sm.on=true;if(!F.n.trim())F.n='سیگار';F.e='🚬';F.c='#475569';formSheet();return}
+ if(t.closest('[data-fsm]')){sync();if(!F.sm)F.sm=smFormNew();else F.sm.on=!F.sm.on;if(F.sm.on&&!F.id){if(!F.n.trim())F.n='سیگار';F.e='🚬'}const y=$('#sheet').scrollTop;formSheet();$('#sheet').scrollTop=y;return}
+ if(el=t.closest('[data-fsmm]')){sync();F.sm.m=el.dataset.fsmm;const y=$('#sheet').scrollTop;formSheet();$('#sheet').scrollTop=y;return}
+ if(t.closest('[data-fsmst]')){sync();F.sm.stOn=!F.sm.stOn;const y=$('#sheet').scrollTop;formSheet();$('#sheet').scrollTop=y;return}
  if(el=t.closest('[data-nav]')){go(el.dataset.nav);return}
  if(el=t.closest('[data-more]')){logSheet(el.dataset.more);return}
  if(el=t.closest('[data-row]')){if(lp){lp=false;return}const h=H(el.dataset.row);if(!h)return;if(h.ty==='cnt')bump(h.id,1);else logSheet(h.id);return}
@@ -435,6 +453,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{
  if(e.target.id==='fe'){const g=firstG(e.target.value);if(g&&F){F.e=g;const hd=document.querySelector('.sh .e');if(hd)hd.innerHTML=hi(g);const p=document.querySelector('.fem-p');if(p)p.textContent=g;document.querySelectorAll('[data-fe]').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed','false')})}}
+ if(e.target.id==='fsq'){const hh=$('#fsqh');if(hh)hh.textContent=smQHint(e.target.value)}
  if(e.target.id==='fcc'&&F){sync();F.c=e.target.value;const w=document.querySelector('.fccw');if(w)w.style.setProperty('--c',F.c)}
  if(e.target.id==='ntx'){clearTimeout(R.nt);const x=e.target,v=x.value,d=R.sel;nGrow(x);nStatus(v,'saving');R.nt=setTimeout(()=>{R.nt=0;nSave(d,v);nStatus(v,(v.trim()||(D.notes[d]||{}).m)?'ok':'')},450)}
  if(e.target.id==='nsq'){R.nq=e.target.value;R.nlim=15;const L=$('#nlist');if(L)L.innerHTML=nList()}
@@ -606,8 +625,9 @@ const BKEY='bd-home-v1';
 function budget(){try{const o=JSON.parse(localStorage.getItem(BKEY)||'null');if(o&&Array.isArray(o.tx)&&Array.isArray(o.cats))return o}catch(e){}return null}
 const dayDiff=(a,b)=>Math.round((fromIso(b)-fromIso(a))/864e5);
 const isIsoD=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||''));
-function savings(h){if(!h||h.ty!=='bad')return null;const T=todayIso();let clean=0,slips=0,d=h.cr,guard=0;
- while(d<=T&&guard++<2000){if(active(h,d)&&!D.frozen[d]){const v=val(h.id,d);if(v>0)slips+=v;else clean++}d=addDays(d,1)}
+function savings(h){if(!h||h.ty!=='bad')return null;const T=todayIso(),sm=SM(h);let clean=0,slips=0,d=h.cr,guard=0;
+ while(d<=T&&guard++<2000){if(active(h,d)&&!D.frozen[d]){const v=val(h.id,d);if(sm){if(prog(h,d)>=1)clean++;else slips+=v}else if(v>0)slips+=v;else clean++}d=addDays(d,1)}
+ if(sm){const sv=smSave(h);return{mode:'smoke',amt:sv.amt,n:sv.n,per:smPer(sm),cut:sm.m==='cut',clean:clean,slips:slips}}
  if(h.bcat){const B=budget(),cat=B&&B.cats.find(c=>String(c.id)===String(h.bcat));
   if(cat){const amt=x=>{const v=num(String(x.a==null?'':x.a));return isFinite(v)?Math.abs(v):0};
    const out=B.tx.filter(x=>x&&x.t==='out'&&String(x.c)===String(h.bcat)&&isIsoD(x.d));
@@ -616,7 +636,8 @@ function savings(h){if(!h||h.ty!=='bad')return null;const T=todayIso();let clean
    if(span>=7&&before>0){const avg=before/span;return{mode:'cat',cat:cat.n,amt:Math.max(0,Math.round(avg*since-after)),avg:avg,since:since,after:after,clean:clean,slips:slips}}
    return{mode:'cat',cat:cat.n,nodata:true,amt:h.cost>0?clean*h.cost:0,clean:clean,slips:slips}}}
  return h.cost>0?{mode:'cost',cost:h.cost,amt:clean*h.cost,lost:slips*h.cost,clean:clean,slips:slips}:{mode:'none',amt:0,clean:clean,slips:slips}}
-function svText(s){if(!s)return '';const c='<span class="num">'+s.clean+'</span> روز پاک';
+function svText(s){if(!s)return '';const c='<span class="num">'+s.clean+'</span> روز '+(s.cut?'زیر سقف':'پاک');
+ if(s.mode==='smoke')return s.per>0?'<span class="num">'+nf(s.n)+'</span> نخ '+(s.cut?'کمتر از قبل':'نکشیدی')+' × <span class="num">'+cp(Math.round(s.per))+'</span> تومان هر نخ':c+' · قیمت بسته را در ویرایش عادت بنویس';
  if(s.mode==='cat'&&!s.nodata)return c+' · میانگین روزانه‌ی «'+esc(s.cat)+'» قبل از ترک: <span class="num">'+cp(Math.round(s.avg))+'</span> تومان';
  if(s.mode==='cat')return c+' · در «بودجه» قبل از شروع ترک خرجی در «'+esc(s.cat)+'» ثبت نشده';
  if(s.mode==='cost')return c+' × <span class="num">'+cp(s.cost)+'</span> تومان'+(s.slips?' · <span class="num">'+s.slips+'</span> لغزش':'');
@@ -632,6 +653,152 @@ function badForm(){const B=budget(),cats=B?B.cats.filter(c=>c&&c.t!=='in'):[];
  +(B?'<select id="fbc" aria-label="دسته‌ی خرج در بودجه"><option value="">— وصل نشده —</option>'+cats.map(c=>'<option value="'+esc(c.id)+'"'+(String(F.bcat)===String(c.id)?' selected':'')+'>'+esc((c.e?c.e+' ':'')+c.n)+'</option>').join('')+'</select><p class="fhint">با وصل کردن، میانگین خرجت در این دسته پیش از شروع ترک با بعدش مقایسه می‌شود. داده‌های بودجه فقط خوانده می‌شوند.</p>'
  :'<p class="fhint">اپ «بودجه» روی این مرورگر پیدا نشد؛ پس‌انداز با هزینه‌ی هر بار حساب می‌شود.</p>')
  +'<p class="fhint">در عادت ترک، هر لغزش را ثبت کن؛ روز بدون لغزش «روز پاک» است و رکورد پیاپی‌ات را می‌سازد.</p>'}
+
+/* ---------- ترک سیگار (زیرمجموعه‌ی عادت «ترک») ---------- */
+/* همه‌ی داده‌ها روی خود عادت در h.sm می‌مانند تا بکاپ، بازیابی و همگام‌سازی بدون تغییر منتقلشان کنند.
+   h.sm = {m:'quit'|'cut', q:زمان ترک (ms), pd:نخ در روز قبل از ترک, pp:قیمت بسته, pk:نخ در بسته,
+           cap:سقف شروع, st:کم کردن ۱ نخ هر N روز (0 = خاموش), cs:تاریخ شروع سقف, s:زمان شروع کم کردن (ms),
+           ce:آخرین روز کم کردن پیش از رفتن سراغ ترک کامل, pre:نخ‌های نکشیده‌ی مرحله‌ی کم کردن,
+           ev:[زمان هر نخ], cv:[{t,i,g}] هوس‌های ردشده, off:true وقتی پیش‌تنظیم خاموش شده} */
+const DAY=864e5,LIFE_MIN=11;
+const SM=h=>h&&h.ty==='bad'&&h.sm&&!h.sm.off?h.sm:null;
+const smCut=(s,d)=>!!s&&(s.m==='cut'||(!!s.ce&&d<=s.ce));
+function smCap(h,d){const s=SM(h);if(!s)return 0;let c=Math.max(0,Math.round(+s.cap||0));if(s.st>0&&s.cs){const n=Math.floor(dayDiff(s.cs,d)/s.st);if(n>0)c=Math.max(0,c-n)}return c}
+function smCapNext(h){const s=SM(h);if(!s||!(s.st>0)||!s.cs)return null;const T=todayIso(),c=smCap(h,T);if(c<=0)return null;const k=Math.floor(dayDiff(s.cs,T)/s.st)+1,d=addDays(s.cs,k*s.st);return{d:d,cap:c-1,in:dayDiff(T,d)}}
+const smPer=s=>s&&s.pk>0?(+s.pp||0)/s.pk:0;
+function smLast(h){const s=SM(h);if(!s)return 0;let l=s.m==='quit'?(+s.q||0):(+s.s||0);(s.ev||[]).forEach(t=>{if(t>l)l=t});return l}
+function smBest(h){const s=SM(h);if(!s||s.m!=='quit')return 0;const now=Date.now();let p=+s.q||now,b=0;(s.ev||[]).filter(t=>t>=p).sort((a,b)=>a-b).forEach(t=>{if(t-p>b)b=t-p;p=t});return Math.max(b,now-p)}
+function smCount(h,from,to){let n=0;Object.keys(D.logs).forEach(d=>{if(d>=from&&d<=to)n+=val(h.id,d)});return n}
+/* نخ‌هایی که نکشیدی: مقایسه با مصرف روزانه‌ی قبل از ترک */
+function smPhase(h,s){const now=Date.now(),pd=+s.pd||0;
+ if(s.m==='quit'){const q=+s.q||now,sl=(s.ev||[]).filter(t=>t>=q&&t<=now).length;return Math.max(0,pd*(now-q)/DAY-sl)}
+ const st=+s.s||fromIso(h.cr).getTime(),from=iso(new Date(st));return Math.max(0,pd*(now-st)/DAY-smCount(h,from,todayIso()))}
+function smNot(h){const s=SM(h);return s?(s.pre||0)+smPhase(h,s):0}
+function smSave(h){const s=SM(h);if(!s)return null;const n=Math.floor(smNot(h));return{n:n,amt:Math.round(n*smPer(s)),life:n*LIFE_MIN}}
+function durP(ms){ms=Math.max(0,ms);const m=Math.floor(ms/6e4);return{d:Math.floor(m/1440),h:Math.floor(m%1440/60),m:m%60,s:Math.floor(ms/1000)%60}}
+function durText(ms){const p=durP(ms);const a=[];if(p.d)a.push('<span class="num">'+p.d+'</span> روز');if(p.h||p.d)a.push('<span class="num">'+p.h+'</span> ساعت');a.push('<span class="num">'+p.m+'</span> دقیقه');return a.join(' · ')}
+function durShort(ms){const p=durP(ms);if(p.d)return p.d+' روز'+(p.h?' و '+p.h+' ساعت':'');if(p.h)return p.h+' ساعت'+(p.m?' و '+p.m+' دقیقه':'');return p.m?p.m+' دقیقه':'کمتر از یک دقیقه'}
+function lifeShort(min){min=Math.round(min);if(min<60)return min+' دقیقه';const h=Math.round(min/60);return h<48?h+' ساعت':Math.round(h/24)+' روز'}
+function lifeText(min){min=Math.round(min);if(min<60)return min+' دقیقه';const h=Math.floor(min/60);if(h<24)return h+' ساعت';const d=Math.floor(h/24),r=h%24;return d+' روز'+(r?' و '+r+' ساعت':'')}
+const SM_TRG=[['coffee','قهوه'],['meal','بعد غذا'],['stress','استرس'],['friends','دوستان'],['bored','بی‌حوصلگی'],['drive','رانندگی']];
+const SM_HEALTH=[
+ [20,'20 دقیقه','ضربان قلب و فشار خون پایین می‌آید.'],
+ [720,'12 ساعت','مونوکسید کربن خون به حد عادی برمی‌گردد.'],
+ [90*1440,'2 هفته تا 3 ماه','گردش خون و کار ریه‌ها بهتر می‌شود.'],
+ [270*1440,'1 تا 9 ماه','سرفه و تنگی نفس کم‌کم کمتر می‌شود.'],
+ [365*1440,'1 سال','خطر بیماری عروق کرونر حدوداً نصفِ یک فرد سیگاری است.'],
+ [5*365*1440,'5 سال','خطر سکته‌ی مغزی پایین می‌آید.'],
+ [10*365*1440,'10 سال','خطر مرگ بر اثر سرطان ریه حدوداً نصف می‌شود.'],
+ [15*365*1440,'15 سال','خطر بیماری قلبی مثل کسی است که سیگار نکشیده.']];
+function smPrune(s){const lim=Date.now()-75*DAY,q=s.m==='quit'?(+s.q||0):Infinity;s.ev=(s.ev||[]).filter(t=>t>=lim||t>=q);if((s.cv||[]).length>400)s.cv=s.cv.slice(-400)}
+function smModeLabel(s){return s.m==='quit'?'ترک کامل':'کم کردن تدریجی'}
+function smRing(p,warn,inner){return '<span class="rg smr'+(warn?' warn':p>=1?' full':'')+'">'+ring(Math.min(1,p),16)+'<b>'+inner+'</b></span>'}
+/* کارت خانه */
+function smCard(h){const s=SM(h),T=todayIso(),col=habitColor(h),last=smLast(h),sv=smSave(h);
+ const head='<div class="smk-h"><span class="ri" style="color:'+col+'">'+hi(h.e)+'</span><div class="smk-n"><b>'+esc(h.n)+'</b><small>'+smModeLabel(s)+'</small></div><button type="button" class="mb more-btn" data-more="'+h.id+'" aria-label="جزئیات '+esc(h.n)+'">'+uiIcon('more')+'</button></div>';
+ let body,acts;
+ if(s.m==='quit'){
+  body='<div class="smk-t"><small>بدون سیگار</small><b data-smt="'+h.id+'">'+durText(Date.now()-last)+'</b></div>'
+  +'<div class="smk-s"><div><b class="num">'+nf(sv.n)+'</b><small>نخ نکشیدی</small></div><div><b class="num">'+cp(sv.amt)+'</b><small>تومان نگه داشتی</small></div><div><b class="num">'+lifeShort(sv.life)+'</b><small>عمر برگشته (تقریبی)</small></div></div>';
+  acts='<button class="btn g" data-smsos="'+h.id+'">'+uiIcon('wind')+'هوس کردم</button><button class="btn g" data-more="'+h.id+'">'+uiIcon('heart')+'بهبود بدن</button>'}
+ else{const v=val(h.id,T),cap=smCap(h,T),over=v>cap;
+  body='<div class="smk-c">'+smRing(cap?v/cap:(v?1:0),over,'<span class="num" dir="ltr">'+v+'/'+cap+'</span>')+'<div class="smk-ci"><b>'+(over?'امروز <span class="num">'+(v-cap)+'</span> نخ بیشتر از سقف':'امروز <span class="num">'+v+'</span> از <span class="num">'+cap+'</span> نخ')+'</b><small>از آخرین نخ: <span data-smt="'+h.id+'" data-f="s">'+durShort(Date.now()-last)+'</span></small><small>'+uiIcon('💸')+' <span class="num">'+cp(sv.amt)+'</span> تومان نگه داشتی</small></div></div>';
+  acts='<button class="btn smadd" data-smadd="'+h.id+'"><span class="num">+1</span> نخ</button><button class="btn g" data-smsos="'+h.id+'">'+uiIcon('wind')+'هوس کردم</button>'}
+ return '<div class="smk'+(s.m==='cut'&&val(h.id,T)>smCap(h,T)?' over':'')+'" style="--c:'+col+'" role="group" aria-label="'+esc(h.n)+'">'+head+body+'<div class="smk-a">'+acts+'</div></div>'}
+/* برگه‌ی جزئیات */
+function smStats(h){const s=SM(h),cv=s.cv||[];const c={};cv.forEach(x=>(x.g||[]).forEach(g=>c[g]=(c[g]||0)+1));
+ const top=Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,3).map(k=>{const t=SM_TRG.find(x=>x[0]===k);return t?t[1]+' <span class="num">('+c[k]+')</span>':''}).filter(Boolean);
+ const avg=cv.filter(x=>x.i).length?Math.round(cv.filter(x=>x.i).reduce((a,x)=>a+x.i,0)/cv.filter(x=>x.i).length*10)/10:0;
+ return '<div class="card smcv"><h3>'+uiIcon('wind')+' هوس‌هایی که رد کردی</h3><div class="smcv-r"><b class="num">'+cv.length+'</b><div><small>'+(cv.length?(top.length?'بیشترین دلیل: '+top.join('، '):'دلیلی ثبت نشده'):'هر بار هوس کردی، «هوس کردم» را بزن و دو دقیقه با تمرین تنفس همراه شو.')+'</small>'+(avg?'<small>میانگین شدت: <span class="num">'+avg+'</span> از <span class="num">5</span></small>':'')+'</div></div></div>'}
+function smHealth(h){const ms=Date.now()-smLast(h),min=ms/6e4;
+ return '<div class="card smh"><h3>'+uiIcon('heart')+' بهبود بدن</h3><ol class="smh-l">'+SM_HEALTH.map(x=>{const p=Math.min(1,min/x[0]),done=p>=1;
+  return '<li class="'+(done?'ok':'')+'"><span class="smh-i">'+(done?uiIcon('check'):'<span class="num">'+Math.floor(p*100)+'%</span>')+'</span><div><b class="num">'+x[1]+'</b><span>'+x[2]+'</span><i class="smh-b"><i style="width:'+(p*100).toFixed(1)+'%"></i></i></div></li>'}).join('')+'</ol><p class="fhint">بر پایه‌ی جدول‌های عمومی WHO و CDC؛ زمان‌ها برای هر کس فرق دارد. این‌ها تقریبی‌اند و توصیه‌ی پزشکی نیستند.</p></div>'}
+function smBars(h){const T=todayIso();const ds=[];for(let i=6;i>=0;i--)ds.push(addDays(T,-i));const s=SM(h);
+ const mx=Math.max(1,+s.pd||0,...ds.map(d=>val(h.id,d)),...ds.map(d=>smCap(h,d)));
+ return '<div class="card"><h3>7 روز اخیر</h3><div class="bars smb">'+ds.map(d=>{const v=val(h.id,d),c=smCap(h,d),ok=d<h.cr||v<=c;return '<div><span class="smb-v num">'+(d>=h.cr?v:'')+'</span><span class="smb-t"><i class="'+(d<h.cr?'z':ok?'f':'w')+'" style="height:'+Math.max(4,v/mx*100)+'%"></i>'+(d>=h.cr?'<em style="bottom:'+(c/mx*100)+'%" aria-hidden="true"></em>':'')+'</span><span class="num">'+jp(d)[2]+'</span></div>'}).join('')+'</div><p class="fhint smb-k"><span><i class="kf"></i>زیر سقف</span><span><i class="kw"></i>بیشتر از سقف</span><span><i class="kc"></i>سقف روز</span></p></div>'}
+function smSheet(h){const s=SM(h),T=todayIso(),sv=smSave(h),last=smLast(h),sk=streaks(h.id),y=R.sheet&&R.sheet.t==='log'&&R.sheet.id===h.id?$('#sheet').scrollTop:0;R.sheet={t:'log',id:h.id};
+ const head='<div class="sh"><span class="e" style="color:'+habitColor(h)+'">'+hi(h.e)+'</span><div><b>'+esc(h.n)+'</b><span>'+smModeLabel(s)+(s.m==='quit'?' · از '+jl(iso(new Date(+s.q)))+' ساعت <span class="num">'+hm(new Date(+s.q))+'</span>':'')+'</span></div></div>';
+ let x='';
+ if(s.m==='quit'){const p=durP(Date.now()-last);
+  x+='<p class="smq-l">بدون سیگار</p><div class="smq" data-smb="'+h.id+'">'+[['d',p.d,'روز'],['h',p.h,'ساعت'],['m',p.m,'دقیقه'],['s',p.s,'ثانیه']].map(a=>'<div><b class="num" data-u="'+a[0]+'">'+a[1]+'</b><small>'+a[2]+'</small></div>').join('')+'</div>'
+  +'<div class="stats sms"><div class="stat"><span class="ic">'+uiIcon('🚬')+'</span><b class="num">'+nf(sv.n)+'<small>نخ</small></b><span>نکشیدی</span></div>'
+  +'<div class="stat"><span class="ic">'+uiIcon('💸')+'</span><b class="num">'+cp(sv.amt)+'<small>تومان</small></b><span>نگه داشتی</span></div>'
+  +'<div class="stat"><span class="ic">'+uiIcon('hourglass')+'</span><b class="tx">'+lifeText(sv.life)+'</b><span>عمر برگشته (تقریبی، حدود 11 دقیقه برای هر نخ)</span></div>'
+  +'<div class="stat"><span class="ic">'+uiIcon('🏆')+'</span><b class="tx">'+durShort(smBest(h))+'</b><span>بهترین رکورد بدون سیگار</span></div></div>'
+  +'<div class="two smx"><button class="btn t blk" data-smsos="'+h.id+'">'+uiIcon('wind')+'هوس کردم</button><button class="btn g blk" data-smslip="'+h.id+'">یه نخ کشیدم</button></div>'
+  +smHealth(h)}
+ else{const v=val(h.id,T),cap=smCap(h,T),over=v>cap,nx=smCapNext(h);
+  x+='<div class="smc">'+smRing(cap?v/cap:(v?1:0),over,'<span class="num" dir="ltr">'+v+'/'+cap+'</span><small>امروز</small>')+'<div class="smk-ci"><b>'+(over?'<span class="num">'+(v-cap)+'</span> نخ بیشتر از سقف امروز':v===cap?'به سقف امروز رسیدی':'<span class="num">'+(cap-v)+'</span> نخ تا سقف امروز')+'</b><small>از آخرین نخ: <span data-smt="'+h.id+'" data-f="s">'+durShort(Date.now()-last)+'</span></small><small>'+(nx?'سقف از '+jl(nx.d)+' می‌شود <span class="num">'+nx.cap+'</span> نخ':s.st>0&&cap===0?'سقف به صفر رسیده؛ وقت ترک کامل است':'سقف ثابت است')+'</small></div></div>'
+  +'<button class="btn blk smadd" data-smadd="'+h.id+'"><span class="num">+1</span> نخ</button>'
+  +'<button class="btn t blk" data-smsos="'+h.id+'" style="margin-top:8px">'+uiIcon('wind')+'هوس کردم</button>'
+  +'<div class="stats sms"><div class="stat"><span class="ic">'+uiIcon('💸')+'</span><b class="num">'+cp(sv.amt)+'<small>تومان</small></b><span>نگه داشتی، نسبت به روزی '+nf(+s.pd||0)+' نخ</span></div>'
+  +'<div class="stat"><span class="ic">'+uiIcon('🚬')+'</span><b class="num">'+nf(sv.n)+'<small>نخ</small></b><span>کمتر از قبل</span></div>'
+  +'<div class="stat"><span class="ic">'+uiIcon('🔥')+'</span><b class="num">'+sk.cur+'<small>روز</small></b><span>پیاپی زیر سقف</span></div>'
+  +'<div class="stat"><span class="ic">'+uiIcon('🏆')+'</span><b class="num">'+sk.best+'<small>روز</small></b><span>بهترین رکورد</span></div></div>'
+  +smBars(h)
+  +'<button class="btn g blk" data-smswitch="'+h.id+'">'+uiIcon('flag')+'آماده‌ام: برو سراغ ترک کامل</button>'}
+ x+=smStats(h);
+ openSheet(head+x+'<div class="two" style="margin-top:12px"><button class="btn g" data-edit="'+h.id+'">'+uiIcon('edit')+'ویرایش</button>'+shareBtn(h.id).replace('btn g blk','btn g').replace(' style="margin-top:10px"','')+'</div>');
+ if(y)$('#sheet').scrollTop=y}
+function smRefresh(){if(R.sheet&&R.sheet.t==='log'){const h=H(R.sheet.id);if(h&&SM(h))smSheet(h)}}
+/* +1 نخ با امکان برگرداندن */
+function smAdd(id){const h=H(id),s=SM(h);if(!s)return;const now=Date.now(),d=iso(new Date(now));s.ev=s.ev||[];s.ev.push(now);smPrune(s);const b4=val(id,d),cap=smCap(h,d);setVal(id,d,b4+1);vib();render();smRefresh();
+ R.smU={id:id,t:now,d:d};toastAct(b4+1>cap?'ثبت شد · امروز '+(b4+1)+' نخ، سقف '+cap:'ثبت شد · امروز '+(b4+1)+' از '+cap+' نخ','برگردان','data-smundo',5000)}
+function smUndo(){const u=R.smU;R.smU=null;hideToast();if(!u)return;const h=H(u.id),s=SM(h);if(!s)return;const i=(s.ev||[]).lastIndexOf(u.t);if(i>-1)s.ev.splice(i,1);setVal(u.id,u.d,Math.max(0,val(u.id,u.d)-1));render();smRefresh();toast('برگشت خورد')}
+function smSlip(id){const h=H(id);if(!SM(h))return;askSheet('یه نخ کشیدم','پیش میاد. ثبتش می‌کنیم و شمارنده از همین حالا دوباره شروع می‌شود. بهترین رکوردت و همه‌ی سابقه سر جایش می‌ماند.','ثبت کن',()=>{const s=SM(h),now=Date.now(),d=iso(new Date(now));s.ev=s.ev||[];s.ev.push(now);smPrune(s);setVal(id,d,val(id,d)+1);vib();closeSheet();render();smSheet(h);toast('ثبت شد. از همین حالا دوباره.')})}
+function smSwitch(id){const h=H(id),s=SM(h);if(!s||s.m!=='cut')return;askSheet('رفتن سراغ ترک کامل','از همین لحظه شمارنده‌ی «بدون سیگار» شروع می‌شود. سابقه‌ی کم کردن، پس‌انداز تا امروز و هوس‌های ردشده حفظ می‌شوند.','شروع ترک کامل',()=>{s.pre=(s.pre||0)+smPhase(h,s);s.ce=todayIso();s.m='quit';s.q=Date.now();save();closeSheet();render();smSheet(h);toast('ترک کامل شروع شد')})}
+/* هوس کردم: تنفس ۴-۴-۶ حدود دو دقیقه */
+const BR=[['دم',4,'in'],['نگه دار',4,'hold'],['بازدم',6,'out']],BR_CYC=14,BR_N=9;
+function sosSheet(id){const h=H(id);if(!SM(h))return;R.sheet={t:'sos',id:id};R.br={t0:Date.now(),i:0,g:[]};
+ openSheet('<div class="sh"><span class="e">'+uiIcon('wind')+'</span><div><b>هوس کردم</b><span>هوس معمولاً چند دقیقه بیشتر نمی‌ماند</span></div></div>'
+ +'<div class="brz" aria-live="polite"><div class="brc in" id="brc" aria-hidden="true"></div><div class="brt"><b id="brp">دم</b><span class="num" id="brn">4</span></div></div>'
+ +'<p class="brr"><span id="brs">با ریتم دایره نفس بکش: 4 دم، 4 نگه دار، 6 بازدم</span> · <span class="num" id="brl">2:06</span></p>'
+ +'<div class="lbl">شدت هوس (اختیاری)</div><div class="smi" role="group" aria-label="شدت هوس">'+[1,2,3,4,5].map(i=>'<button type="button" class="num" data-smi="'+i+'" aria-pressed="false">'+i+'</button>').join('')+'</div>'
+ +'<div class="lbl">چی باعثش شد؟ (اختیاری)</div><div class="smg">'+SM_TRG.map(t=>'<button type="button" class="chip txt" data-smg="'+t[0]+'" aria-pressed="false">'+t[1]+'</button>').join('')+'</div>'
+ +'<div class="two" style="margin-top:18px"><button class="btn t blk" data-smbeat="'+id+'">'+uiIcon('check')+'ردش کردم</button><button class="btn g blk" data-smbr="1">از نو</button></div>');brTick()}
+function brTick(){const c=$('#brc');if(!c||!R.br||!R.sheet||R.sheet.t!=='sos')return;const el=(Date.now()-R.br.t0)/1000,tot=BR_CYC*BR_N,left=Math.max(0,Math.ceil(tot-el));
+ const L=$('#brl');if(L)L.textContent=Math.floor(left/60)+':'+pad(left%60);
+ if(el>=tot){c.className='brc done';$('#brp').textContent='آفرین';$('#brn').textContent='';$('#brs').textContent='دو دقیقه گذشت. اگر هوس رد شد، ثبتش کن.';return}
+ let r=el%BR_CYC,k=0;while(r>=BR[k][1]){r-=BR[k][1];k++}const ph=BR[k];if(c.dataset.ph!==ph[2]){c.dataset.ph=ph[2];c.className='brc '+ph[2];$('#brp').textContent=ph[0]}
+ $('#brn').textContent=String(Math.ceil(ph[1]-r))}
+setInterval(brTick,250);
+function smBeat(id){const h=H(id),s=SM(h);if(!s)return;s.cv=s.cv||[];const b=R.br||{};s.cv.push({t:Date.now(),i:b.i||0,g:(b.g||[]).slice()});smPrune(s);save();vib();R.br=null;closeSheet();render();toast('آفرین! '+s.cv.length+' هوس رد کردی')}
+/* شمارنده‌ی زنده */
+setInterval(()=>{const now=Date.now();document.querySelectorAll('[data-smt]').forEach(el=>{const h=H(el.dataset.smt);if(!h||!SM(h))return;const ms=now-smLast(h),t=el.dataset.f==='s'?durShort(ms):durText(ms);if(el.innerHTML!==t)el.innerHTML=t});
+ document.querySelectorAll('[data-smb]').forEach(el=>{const h=H(el.dataset.smb);if(!h||!SM(h))return;const p=durP(now-smLast(h));el.querySelectorAll('[data-u]').forEach(b=>{const v=String(p[b.dataset.u]);if(b.textContent!==v)b.textContent=v})})},1000);
+/* فرم: پیش‌تنظیم سیگار */
+function smFormFrom(h){const s=h.sm;if(!s)return null;const q=new Date(+s.q||Date.now());return{on:!s.off,m:s.m||'quit',q:smLocal(q),pd:String(s.pd||''),pp:s.pp?String(s.pp):'',pk:String(s.pk||20),cap:String(s.cap!=null?s.cap:''),stOn:s.st>0,st:String(s.st>0?s.st:7)}}
+function smLocal(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}
+function smFormNew(){return{on:true,m:'quit',q:smLocal(new Date()),pd:'',pp:'',pk:'20',cap:'',stOn:true,st:'7'}}
+function smQHint(v){const t=Date.parse(v||'');if(!isFinite(t))return '';const d=new Date(t);return jl(iso(d))+' '+jp(iso(d))[0]+' · ساعت '+hm(d)}
+function smForm(){const S=F.sm;const fld=(id,lab,v,ph,hint)=>'<label class="smf"><span>'+lab+'</span><input id="'+id+'" inputmode="decimal" autocomplete="off" placeholder="'+ph+'" value="'+esc(v)+'">'+(hint?'<small>'+hint+'</small>':'')+'</label>';
+ let x='<div class="seg smm"><button type="button" data-fsmm="quit" class="'+(S.m==='quit'?'on':'')+'" aria-pressed="'+(S.m==='quit')+'">ترک کامل</button><button type="button" data-fsmm="cut" class="'+(S.m==='cut'?'on':'')+'" aria-pressed="'+(S.m==='cut')+'">کم کردن تدریجی</button></div>';
+ if(S.m==='quit')x+='<p class="fhint">از یک لحظه‌ی مشخص کنار می‌گذاری؛ شمارنده‌ی بدون سیگار، پس‌انداز و بهبود بدن را می‌بینی.</p>'
+  +'<label class="smf"><span>زمان ترک</span><input id="fsq" type="datetime-local" value="'+esc(S.q)+'"><small id="fsqh" class="num">'+smQHint(S.q)+'</small></label>'
+  +'<div class="smf2">'+fld('fspd','قبلاً روزی چند نخ؟',S.pd,'مثلاً 15')+fld('fspk','نخ در هر بسته',S.pk,'20')+'</div>'
+  +fld('fspp','قیمت هر بسته (تومان)',S.pp,'مثلاً 120000');
+ else x+='<p class="fhint">هر نخ را با یک ضربه ثبت می‌کنی؛ روزی که زیر سقف بمانی روز موفق است و رکوردت را می‌سازد.</p>'
+  +'<div class="smf2">'+fld('fspd','الان روزی چند نخ؟',S.pd,'مثلاً 15')+fld('fscap','سقف روزانه‌ی شروع',S.cap,'مثلاً 12')+'</div>'
+  +'<div class="rw2 smst"><div class="tx"><b>کم کردن خودکار سقف</b><small>هر چند روز یک نخ از سقف کم شود (تا صفر)</small></div>'+sw('data-fsmst',S.stOn,'کم کردن خودکار سقف')+'</div>'
+  +(S.stOn?fld('fsst','هر چند روز؟',S.st,'7'):'')
+  +'<div class="smf2">'+fld('fspp','قیمت هر بسته (تومان)',S.pp,'مثلاً 120000')+fld('fspk','نخ در هر بسته',S.pk,'20')+'</div>';
+ return x}
+function smSync(){const S=F&&F.sm;if(!S)return;[['fsq','q'],['fspd','pd'],['fspp','pp'],['fspk','pk'],['fscap','cap'],['fsst','st']].forEach(a=>{const el=$('#'+a[0]);if(el)S[a[1]]=el.value})}
+/* ساخت داده‌ی h.sm از فرم؛ داده‌های قبلی (ثبت‌ها، هوس‌ها) نگه داشته می‌شوند */
+function smBuild(old){const S=F.sm,pd=num(S.pd),pp=S.pp.trim()?num(S.pp):0,pk=S.pk.trim()?num(S.pk):20;
+ if(!(pd>0)){toast(S.m==='quit'?'بنویس قبلاً روزی چند نخ می‌کشیدی':'بنویس الان روزی چند نخ می‌کشی');return null}
+ if(!(pp>=0)){toast('قیمت بسته باید عدد باشد');return null}if(!(pk>0)){toast('تعداد نخ در بسته باید بیشتر از صفر باشد');return null}
+ const s=Object.assign({ev:[],cv:[]},old||{});delete s.off;s.pd=pd;s.pp=Math.round(pp);s.pk=Math.round(pk);
+ if(S.m==='quit'){let t=Date.parse(S.q||'');if(old&&old.m==='quit'&&!old.off&&old.q&&smLocal(new Date(+old.q))===S.q)t=+old.q;if(!isFinite(t)){toast('زمان ترک را مشخص کن');return null}if(t>Date.now()+6e4){toast('زمان ترک نمی‌تواند در آینده باشد');return null}
+  if(old&&old.m==='cut'&&!old.off){s.pre=(s.pre||0)+smPhase(H(F.id),old);s.ce=todayIso()}
+  s.m='quit';s.q=t}
+ else{const cap=num(S.cap),st=S.stOn?Math.round(num(S.st)):0;if(!(cap>=0)){toast('سقف روزانه را بنویس');return null}if(S.stOn&&!(st>0)){toast('فاصله‌ی کم کردن سقف را به روز بنویس');return null}
+  const capChanged=!old||old.m!=='cut'||old.cap!==Math.round(cap)||(old.st||0)!==st;
+  s.m='cut';s.cap=Math.round(cap);s.st=st;if(capChanged)s.cs=todayIso();if(!old||old.m!=='cut'||old.off){if(old&&old.m==='quit'&&!old.off)s.pre=(s.pre||0)+smPhase(H(F.id),old);s.s=Date.now()}}
+ return s}
+/* کارت اشتراکی */
+function smShareLine(h){const s=SM(h);if(!s)return '';const sv=smSave(h);if(s.m==='quit'){const ms=Date.now()-smLast(h),d=Math.floor(ms/DAY);return (d>=1?d+' روز':durShort(ms))+' بدون سیگار'+(sv.amt>0?' · '+cp(sv.amt)+' تومان':'')}
+ return streaks(h.id).cur+' روز زیر سقف'+(sv.amt>0?' · '+cp(sv.amt)+' تومان':'')}
 
 /* ---------- weekly review ---------- */
 const weekStart=d=>addDays(d,-wd(d));
@@ -699,17 +866,18 @@ async function shareHabit(id){const h=H(id);if(!h)return;toast('در حال سا
  x.lineWidth=6;x.strokeStyle=col.charAt(0)==='#'?hexA(col,.5):col;x.stroke();
  const im=await svgImg(HabitIcons.render(h.e),col,220);if(im)x.drawImage(im,W/2-110,450,220,220);else{x.textAlign='center';x.font='170px '+SF;x.fillStyle=P.tx;x.fillText(h.e,W/2,620)}
  x.textAlign='center';x.fillStyle=P.tx;k.fit(h.n,'800',96,900);x.fillText(h.n,W/2,880);
- x.fillStyle=P.mu;x.font='500 36px '+SF;x.fillText(h.ty==='bad'?'ترک · '+tgText0(h):tgText0(h)+' · '+sched(h),W/2,950);
+ x.fillStyle=P.mu;x.font='500 36px '+SF;x.fillText(SM(h)?tgText0(h):h.ty==='bad'?'ترک · '+tgText0(h):tgText0(h)+' · '+sched(h),W/2,950);
  const fire=await svgImg(uiIcon('🔥'),P.y,90);x.font='800 230px '+SF;const ns=String(sk.cur),nw=x.measureText(ns).width;x.fillStyle=P.y;x.fillText(ns,W/2-(fire?50:0),1200);if(fire)x.drawImage(fire,W/2+nw/2-20,1080,100,100);
- x.fillStyle=P.tx;x.font='700 46px '+SF;x.fillText(h.ty==='bad'?'روز پاک پیاپی':'روز پیاپی',W/2,1280);
+ x.fillStyle=P.tx;x.font='700 46px '+SF;x.fillText(SM(h)&&SM(h).m==='cut'?'روز پیاپی زیر سقف':h.ty==='bad'?'روز پاک پیاپی':'روز پیاپی',W/2,1280);
  x.fillStyle=P.mu;x.font='500 34px '+SF;x.fillText('بهترین رکورد '+sk.best+' روز · '+sk.total+' روز موفق',W/2,1340);
- k.rr(90,1400,W-180,380,48);x.fillStyle=P.dark?'rgba(255,255,255,.05)':'rgba(255,255,255,.7)';x.fill();x.lineWidth=2;x.strokeStyle=P.line;x.stroke();
- x.textAlign='right';x.fillStyle=P.tx;x.font='700 36px '+SF;x.fillText('30 روز اخیر',W-140,1470);
- let ok=0;for(let i=0;i<30;i++){const d=addDays(T,-29+i),s=dotState(h,d,T);if(s==='ok')ok++;const row=Math.floor(i/10),c=i%10,cx=W-160-c*84,cy=1540+row*80;drawDot(k,cx,cy,28,s,col)}
- x.textAlign='left';x.fillStyle=P.mu;x.font='600 32px '+SF;x.fillText(ok+' از 30',140,1470);
- if(h.ty==='bad'){const s=savings(h);if(s&&s.amt>0){x.textAlign='center';x.fillStyle=P.t;x.font='700 38px '+SF;x.fillText('با ترکش '+cp(s.amt)+' تومان نگه داشتم',W/2,1850-30)}}
+ let svLine='';if(SM(h))svLine=smShareLine(h);else if(h.ty==='bad'){const s=savings(h);if(s&&s.amt>0)svLine='با ترکش '+cp(s.amt)+' تومان نگه داشتم'}const off=svLine?30:0;
+ if(svLine){x.textAlign='center';x.fillStyle=P.t;x.font='700 36px '+SF;x.fillText(svLine,W/2,1392)}
+ k.rr(90,1400+off,W-180,380-off,48);x.fillStyle=P.dark?'rgba(255,255,255,.05)':'rgba(255,255,255,.7)';x.fill();x.lineWidth=2;x.strokeStyle=P.line;x.stroke();
+ x.textAlign='right';x.fillStyle=P.tx;x.font='700 36px '+SF;x.fillText('30 روز اخیر',W-140,1470+off);
+ let ok=0;for(let i=0;i<30;i++){const d=addDays(T,-29+i),s=dotState(h,d,T);if(s==='ok')ok++;const row=Math.floor(i/10),c=i%10,cx=W-160-c*84,cy=1540+off+row*80;drawDot(k,cx,cy,28,s,col)}
+ x.textAlign='left';x.fillStyle=P.mu;x.font='600 32px '+SF;x.fillText(ok+' از 30',140,1470+off);
  shareOut(k.c,'habit-'+todayIso()+'.png',h.n)}
-function tgText0(h){if(h.ty==='bad')return h.cost>0?cp(h.cost)+' تومان هر بار':'بدون لغزش';if(h.ty==='chk')return h.st.length+' مرحله';return h.ty==='cnt'?nf(h.tg)+' بار':h.ty==='min'?fmin(h.tg):nf(h.tg)+(h.u?' '+h.u:'')}
+function tgText0(h){if(SM(h))return SM(h).m==='quit'?'ترک کامل سیگار':'سقف امروز '+smCap(h,todayIso())+' نخ';if(h.ty==='bad')return h.cost>0?cp(h.cost)+' تومان هر بار':'بدون لغزش';if(h.ty==='chk')return h.st.length+' مرحله';return h.ty==='cnt'?nf(h.tg)+' بار':h.ty==='min'?fmin(h.tg):nf(h.tg)+(h.u?' '+h.u:'')}
 async function shareReview(ws){ws=ws||weekStart(todayIso());const rvIn=[1,2,3].map(i=>($('#rq'+i)||{value:''}).value.trim()),rv=D.reviews[ws]||{};const goal=rvIn[2]||rv.c||'',good=rvIn[0]||rv.a||'';
  toast('در حال ساخت کارت…',1200);await fontReady();const d=reviewData(ws),k=cardBase(),x=k.x,P=k.P,W=k.W,T=todayIso();await cardBrand(k);
  x.textAlign='center';x.fillStyle=P.tx;x.font='800 96px '+SF;x.fillText('مرور هفته',W/2,420);x.fillStyle=P.mu;x.font='600 40px '+SF;x.fillText(weekLabel(ws),W/2,490);
@@ -729,7 +897,7 @@ function shareOut(c,name,title){c.toBlob(b=>{if(!b){toast('ساخت تصویر �
 function shareGo(){const s=R.share;if(!s)return;const f=new File([s.b],s.name,{type:'image/png'});try{navigator.share({files:[f],title:s.title}).catch(e=>{if(!e||e.name!=='AbortError'){dlFile(s.name,s.b,'image/png');toast('تصویر ذخیره شد')}})}catch(e){dlFile(s.name,s.b,'image/png');toast('تصویر ذخیره شد')}}
 /* ---------- csv ---------- */
 function csvQ(s){return '"'+String(s).replace(/"/g,'""')+'"'}
-function exportCsv(){const r=['تاریخ شمسی,تاریخ میلادی,عادت,مقدار,هدف,درصد'];Object.keys(D.logs).sort().forEach(d=>{const j=jp(d);Object.keys(D.logs[d]).forEach(id=>{const h=H(id);if(!h)return;const v=D.logs[d][id];r.push([j[0]+'/'+pad(j[1])+'/'+pad(j[2]),d,csvQ(h.n),v,h.tg,Math.round(Math.min(1,v/h.tg)*100)].join(','))})});dlFile('habits-'+todayIso()+'.csv','\uFEFF'+r.join('\n'),'text/csv;charset=utf-8');toast('فایل CSV ذخیره شد')}
+function exportCsv(){const r=['تاریخ شمسی,تاریخ میلادی,عادت,مقدار,هدف,درصد'];Object.keys(D.logs).sort().forEach(d=>{const j=jp(d);Object.keys(D.logs[d]).forEach(id=>{const h=H(id);if(!h)return;const v=D.logs[d][id];const sm=SM(h);r.push([j[0]+'/'+pad(j[1])+'/'+pad(j[2]),d,csvQ(h.n),v,sm&&smCut(sm,d)?smCap(h,d):h.tg,Math.round((sm?pv(h,v,d):Math.min(1,v/h.tg))*100)].join(','))})});dlFile('habits-'+todayIso()+'.csv','\uFEFF'+r.join('\n'),'text/csv;charset=utf-8');toast('فایل CSV ذخیره شد')}
 function parseCsvLine(l){const o=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'){if(l[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===','){o.push(c);c=''}else c+=ch}o.push(c);return o}
 function importCsv(file){const rd=new FileReader();rd.onload=()=>{const lines=String(rd.result).replace(/^\uFEFF/,'').split(/\r?\n/).filter(Boolean);let ok=0,skip=0;R.noChk=true;
  lines.slice(1).forEach(l=>{const c=parseCsvLine(l),d=(c[1]||'').trim(),h=D.habits.find(x=>x.n===(c[2]||'').trim()),v=num(c[3]);if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&h&&v>=0){setVal(h.id,d,v);ok++}else skip++});
@@ -791,7 +959,12 @@ function uiIcon(key){const p={
 '💸':'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/>',
 '🗓':'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="m9 15 2 2 4-4"/>',
 '✕':'<path d="M6 6l12 12M18 6 6 18"/>',
-'🔑':'<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-3 3 3 3m-6 0 2 2"/>'
+'🔑':'<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-3 3 3 3m-6 0 2 2"/>',
+'🚬':'<path d="M2.5 13h13v4h-13z"/><path d="M15.5 13h3v4h-3m3.5-4.5v5M17 3.5c0 1.8 2 2 2 3.8S17 9.5 17 11"/>',
+'wind':'<path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>',
+'heart':'<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20Z"/>',
+'hourglass':'<path d="M6 3h12M6 21h12M7 3c0 4 5 6 5 9s-5 5-5 9M17 3c0 4-5 6-5 9s5 5 5 9"/>',
+'flag':'<path d="M5 21V4m0 0h12l-2.5 4L17 12H5"/>'
 };return '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+(p[key]||'<circle cx="12" cy="12" r="8"/>')+'</svg>'}
 function srow(ico,cls,title,sub,ctl){return '<div class="rw2"><span class="ico '+cls+'">'+uiIcon(ico)+'</span><div class="tx"><b>'+title+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</div>'+(ctl||'')+'</div>'}
 function sbtn(ico,cls,title,sub,attr){return '<button class="rw2" '+attr+'="1"><span class="ico '+cls+'">'+uiIcon(ico)+'</span><div class="tx"><b>'+title+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</div><span class="ar">'+uiIcon('chev-l')+'</span></button>'}
@@ -809,7 +982,7 @@ function vSet(){
  +'<div class="gt">داده‌ها</div><div class="grp">'+sbtn('💾','t','ذخیره‌ی بکاپ','فایل کامل برای نگهداری','data-bk')+sbtn('📥','t','بازیابی از بکاپ','','data-rs')+sbtn('📊','b','خروجی CSV','برای اکسل و گوگل‌شیت','data-csv')+sbtn('📤','b','واردکردن CSV','با همان قالب خروجی','data-csvin')+'</div>'
  +'<div class="gt">پاک‌سازی</div><div class="grp"><button class="rw2 dng" data-wipe="1"><span class="ico r">'+uiIcon('🗑')+'</span><div class="tx"><b>پاک کردن همه‌ی داده‌ها</b><small>این کار برگشت‌پذیر نیست</small></div></button></div>'
  +'<input type="file" id="rsf" accept=".json,application/json" hidden><input type="file" id="csvf" accept=".csv,text/csv" hidden>'
- +'<div class="ver">عادت‌ها · نسخه‌ی <span dir="ltr">1.5.3</span></div>'}
+ +'<div class="ver">عادت‌ها · نسخه‌ی <span dir="ltr">1.6.0</span></div>'}
 if(window.matchMedia)try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if((D.set.mode||'dark')==='auto')applyTheme()})}catch(e){}
 
 
