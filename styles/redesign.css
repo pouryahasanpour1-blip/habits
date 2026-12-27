@@ -1293,3 +1293,7 @@ html[data-mode="dark"] #toast.act button { background: rgba(16, 23, 18, .12); }
 .smb .smb-t i.z { background: var(--s3); }
 #toast.act { width: max-content; max-width: min(92vw, 440px); white-space: nowrap; }
 #toast.act span { white-space: normal; }
+
+/* v1.6.1 — شمارش معکوس سقف سیگار */
+.smk-ci b.warn { color: var(--warn); }
+.row.over .rv { color: var(--warn); }
