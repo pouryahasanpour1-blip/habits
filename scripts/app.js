@@ -54,7 +54,14 @@ const R={tab:'home',sel:todayIso(),flt:'all',stF:null,stY:0,stM:0,sheet:null};
 const H=id=>D.habits.find(h=>h.id===id);
 const val=(id,d)=>(D.logs[d]&&D.logs[d][id])||0;
 function setVal(id,d,v){v=Math.max(0,Math.round(v*100)/100);if(!D.logs[d])D.logs[d]={};if(v)D.logs[d][id]=v;else delete D.logs[d][id];if(!Object.keys(D.logs[d]).length)delete D.logs[d];save();checkBadges()}
-const pv=(h,v,d)=>h.ty==='bad'?(h.sm&&smCut(SM(h),d||R.sel)?(v<=smCap(h,d||R.sel)?1:0):(v>0?0:1)):Math.min(1,v/h.tg);
+/* عادت ترک: موفقیت دودویی است. کم کردن = موفق اگر نخ‌ها ≤ سقف؛ ترک کامل و ترک عادی = موفق اگر هیچ نخ/لغزشی نباشد.
+   ثبت نخ یا لغزش هیچ‌وقت درصد را بالا نمی‌برد و روزهای آینده هنوز موفقیتی ندارند. */
+function badOk(h,v,d){const s=SM(h);if(s&&smCut(s,d))return v<=smCap(h,d);return !(v>0)}
+const pv=(h,v,d)=>{d=d||R.sel;if(h.ty==='bad')return d>todayIso()?0:(badOk(h,v,d)?1:0);return Math.min(1,v/h.tg)};
+/* شمارش معکوس سقف: چند نخ مانده و چند نخ بیشتر از سقف */
+function smLeft(h,v,d){const cap=smCap(h,d);return{cap:cap,rem:Math.max(0,cap-v),over:Math.max(0,v-cap),p:cap?Math.max(0,cap-v)/cap:(v>0?0:1)}}
+/* پهنای نوار ردیف: برای عادت ترک، سهمِ مانده (کم کردن) یا پاک بودن روز؛ با هر نخ کوتاه‌تر می‌شود */
+function rowFill(h,v,d){d=d||R.sel;if(h.ty==='bad'){const s=SM(h);if(s&&smCut(s,d))return d>todayIso()?0:smLeft(h,v,d).p;return pv(h,v,d)}return pv(h,v,d)}
 const prog=(h,d)=>pv(h,val(h.id,d),d);
 const active=(h,d)=>h.days.includes(wd(d))&&d>=h.cr;
 function dayStat(d,hid){if(D.frozen[d])return{n:0,p:0,done:false,fz:true};const hs=hid?D.habits.filter(h=>h.id===hid):D.habits;const a=hs.filter(h=>active(h,d));if(!a.length)return{n:0,p:0,done:false};let s=0,all=true;a.forEach(h=>{const p=prog(h,d);s+=p;if(p<1)all=false});return{n:a.length,p:s/a.length,done:all}}
@@ -64,7 +71,7 @@ const vib=()=>{if(D.set.vib&&navigator.vibrate)try{navigator.vibrate(12)}catch(e
 function fmin(m){m=Math.round(m);if(m<60)return m+' دقیقه';const h=Math.floor(m/60),r=m%60;return h+' ساعت'+(r?' و '+r+' دقیقه':'')}
 function cp(v){const a=Math.abs(v);const t=x=>String(Math.round(x*10)/10);if(a>=1e9)return t(v/1e9)+' میلیارد';if(a>=1e6)return t(v/1e6)+' میلیون';if(a>=1e4)return t(v/1e3)+' هزار';return nf(v)}
 function valText(h,v,full){
- if(h.ty==='bad'){const s=SM(h);if(s&&smCut(s,R.sel))return '<span dir="ltr">'+nf(v)+'/'+smCap(h,R.sel)+'</span> نخ';return v>0?'<span class="num">'+nf(v)+'</span> '+(s?'نخ':'بار لغزش'):'پاک'}
+ if(h.ty==='bad'){const s=SM(h);if(s&&smCut(s,R.sel)){const L=smLeft(h,v,R.sel);return L.over?'<span class="num">'+nf(L.over)+'</span> نخ بیشتر از سقف':'<span class="num">'+nf(L.rem)+'</span> نخ مونده از <span class="num">'+L.cap+'</span>'}return v>0?'<span class="num">'+nf(v)+'</span> '+(s?'نخ':'بار لغزش'):'پاک'}
  if(h.ty==='cnt'||h.ty==='chk')return '<span dir="ltr">'+nf(v)+'/'+nf(h.tg)+'</span>';
  if(h.ty==='min')return fmin(v)+' / '+fmin(h.tg);
  if(full)return '<span dir="ltr">'+nf(v)+' / '+nf(h.tg)+'</span>'+(h.u?' '+esc(h.u):'');return cp(v)+' / '+cp(h.tg)}
@@ -72,11 +79,11 @@ function ring(p,r){r=r||15;const C=2*Math.PI*r;return '<svg viewBox="0 0 36 36">
 const rg=(st,txt,extra)=>'<span class="rg'+(st.n&&st.p>=1?' full':'')+(st.n?'':' none')+(st.n&&st.p<=0?' z':'')+(extra||'')+'">'+ring(st.n?st.p:0)+'<b>'+txt+'</b></span>';
 function contrastInk(hex){let h=String(hex||'#000000').replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');const rgb=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));const lum=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];return lum>.179?'#0F172A':'#FFFDF8'}
 function rowHTML(h,v,interactive,sk){
-	const color=habitColor(h),p=pv(h,v),ink=contrastInk(color);
+	const color=habitColor(h),p=pv(h,v),fw=rowFill(h,v),ink=contrastInk(color);
 	const content='<span class="ri">'+hi(h.e)+'</span><span class="rn">'+esc(h.n)+(sk>=2?' <em class="sk" dir="ltr">'+uiIcon('🔥')+' '+sk+'</em>':'')+'</span><span class="rv num">'+(p>=1?uiIcon('check'):'')+valText(h,v)+'</span>';
 	const action=interactive?'<button type="button" class="rc lt" aria-label="ثبت مقدار برای '+esc(h.n)+'">'+content+'</button>':'<div class="rc lt">'+content+'</div>';
 	const more=interactive?'<button type="button" class="mb more-btn" data-more="'+h.id+'" aria-label="جزئیات عادت '+esc(h.n)+'">'+uiIcon('more')+'</button>':'';
-	return '<div class="row'+(p>=1?' done':'')+'" '+(interactive?'data-row="'+h.id+'" ':'')+'style="--c:'+color+';--fill-ink:'+ink+';background:'+hexA(color,.16)+'"><div class="fill" style="width:'+(p*100).toFixed(1)+'%"><div class="rc dk'+(interactive?' has-more':'')+'" aria-hidden="true">'+content+'</div></div>'+action+more+'</div>'}
+	return '<div class="row'+(p>=1?' done':'')+(h.ty==='bad'&&SM(h)&&smCut(SM(h),R.sel)&&smLeft(h,v,R.sel).over?' over':'')+'" '+(interactive?'data-row="'+h.id+'" ':'')+'style="--c:'+color+';--fill-ink:'+ink+';background:'+hexA(color,.16)+'"><div class="fill" style="width:'+(fw*100).toFixed(1)+'%"><div class="rc dk'+(interactive?' has-more':'')+'" aria-hidden="true">'+content+'</div></div>'+action+more+'</div>'}
 
 /* ---------- toast / sheet ---------- */
 let tt;
@@ -349,7 +356,7 @@ document.addEventListener('pointerdown',e=>{const r=e.target.closest('[data-row]
 
 let dg=null;
 function snapV(h,v,v0){const mx=Math.max(h.tg,v0);v=Math.max(0,Math.min(mx,v));if(h.ty==='cnt')return Math.round(v);if(h.ty==='min'){const st=h.tg>=60?5:1;return Math.min(mx,Math.round(v/st)*st)}const st=niceStep(h.tg);return Math.min(mx,Math.round(v/st)*st)}
-function paintRow(el,h,v){const p=pv(h,v);el.querySelector('.fill').style.width=(p*100).toFixed(1)+'%';el.querySelectorAll('.rv').forEach(x=>{x.innerHTML=(p>=1?uiIcon('check'):'')+valText(h,v)});el.classList.toggle('done',p>=1)}
+function paintRow(el,h,v){const p=pv(h,v);el.querySelector('.fill').style.width=(rowFill(h,v)*100).toFixed(1)+'%';el.querySelectorAll('.rv').forEach(x=>{x.innerHTML=(p>=1?uiIcon('check'):'')+valText(h,v)});el.classList.toggle('done',p>=1)}
 document.addEventListener('pointerdown',e=>{const r=e.target.closest('[data-row]');if(!r||e.target.closest('[data-more]'))return;const hh=H(r.dataset.row);if(!hh||hh.ty==='chk'||hh.ty==='bad')return;dg={el:r,id:r.dataset.row,x:e.clientX,y:e.clientY,w:r.getBoundingClientRect().width,v0:val(r.dataset.row,R.sel),on:false,v:null,pid:e.pointerId}});
 document.addEventListener('pointermove',e=>{if(!dg)return;const dx=e.clientX-dg.x,dy=e.clientY-dg.y;
  if(!dg.on){if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.3){dg.on=true;clearTimeout(lpT);lp=false;R.dragged=true;dg.el.classList.add('dg');try{dg.el.setPointerCapture(dg.pid)}catch(x){}}else return}
@@ -591,7 +598,7 @@ function heatScroll(){const el=document.querySelector('.hc.td');if(el){const y=w
 function grade(r){return r>=.9?['عالی',uiIcon('🏆')]:r>=.75?['خیلی خوب',uiIcon('✨')]:r>=.5?['خوب',uiIcon('👍')]:r>=.25?['در مسیر',uiIcon('🌱')]:['شروع دوباره',uiIcon('💪')]}
 function reportData(y,m){const days=monthDays(y,m),T=todayIso(),pm=m===1?[y-1,12]:[y,m-1];
  const r=rate(null,days),rp=rate(null,monthDays(pm[0],pm[1]));let perfect=0,comp=0;
- days.forEach(d=>{if(d>T)return;const s=dayStat(d,null);if(s.n&&s.done)perfect++;if(!s.fz)D.habits.forEach(h=>{if(active(h,d)&&prog(h,d)>=1)comp++})});
+ days.forEach(d=>{if(d>T)return;const s=dayStat(d,null);if(s.n&&s.done)perfect++;if(!s.fz)D.habits.forEach(h=>{if(h.ty!=='bad'&&active(h,d)&&prog(h,d)>=1)comp++})});
  const hs=D.habits.map(h=>({h:h,r:rate(h.id,days)})).filter(x=>days.some(d=>d<=T&&active(x.h,d)&&!D.frozen[d])).sort((a,b)=>b.r-a.r);
  const wk=[];let cur=[];days.forEach(d=>{if(wd(d)===0&&cur.length){wk.push(cur);cur=[]}cur.push(d)});if(cur.length)wk.push(cur);
  const wr=wk.map((w,i)=>({i:i+1,r:rate(null,w),has:w.some(d=>d<=T&&dayStat(d,null).n)})).filter(x=>x.has).sort((a,b)=>b.r-a.r);
@@ -692,7 +699,7 @@ const SM_HEALTH=[
  [15*365*1440,'15 سال','خطر بیماری قلبی مثل کسی است که سیگار نکشیده.']];
 function smPrune(s){const lim=Date.now()-75*DAY,q=s.m==='quit'?(+s.q||0):Infinity;s.ev=(s.ev||[]).filter(t=>t>=lim||t>=q);if((s.cv||[]).length>400)s.cv=s.cv.slice(-400)}
 function smModeLabel(s){return s.m==='quit'?'ترک کامل':'کم کردن تدریجی'}
-function smRing(p,warn,inner){return '<span class="rg smr'+(warn?' warn':p>=1?' full':'')+'">'+ring(Math.min(1,p),16)+'<b>'+inner+'</b></span>'}
+function smRing(p,warn,inner){return '<span class="rg smr'+(warn?' warn':p>=1?' full':'')+(p<=0?' z':'')+'">'+ring(Math.min(1,p),16)+'<b>'+inner+'</b></span>'}
 /* کارت خانه */
 function smCard(h){const s=SM(h),T=todayIso(),col=habitColor(h),last=smLast(h),sv=smSave(h);
  const head='<div class="smk-h"><span class="ri" style="color:'+col+'">'+hi(h.e)+'</span><div class="smk-n"><b>'+esc(h.n)+'</b><small>'+smModeLabel(s)+'</small></div><button type="button" class="mb more-btn" data-more="'+h.id+'" aria-label="جزئیات '+esc(h.n)+'">'+uiIcon('more')+'</button></div>';
@@ -701,8 +708,8 @@ function smCard(h){const s=SM(h),T=todayIso(),col=habitColor(h),last=smLast(h),s
   body='<div class="smk-t"><small>بدون سیگار</small><b data-smt="'+h.id+'">'+durText(Date.now()-last)+'</b></div>'
   +'<div class="smk-s"><div><b class="num">'+nf(sv.n)+'</b><small>نخ نکشیدی</small></div><div><b class="num">'+cp(sv.amt)+'</b><small>تومان نگه داشتی</small></div><div><b class="num">'+lifeShort(sv.life)+'</b><small>عمر برگشته (تقریبی)</small></div></div>';
   acts='<button class="btn g" data-smsos="'+h.id+'">'+uiIcon('wind')+'هوس کردم</button><button class="btn g" data-more="'+h.id+'">'+uiIcon('heart')+'بهبود بدن</button>'}
- else{const v=val(h.id,T),cap=smCap(h,T),over=v>cap;
-  body='<div class="smk-c">'+smRing(cap?v/cap:(v?1:0),over,'<span class="num" dir="ltr">'+v+'/'+cap+'</span>')+'<div class="smk-ci"><b>'+(over?'امروز <span class="num">'+(v-cap)+'</span> نخ بیشتر از سقف':'امروز <span class="num">'+v+'</span> از <span class="num">'+cap+'</span> نخ')+'</b><small>از آخرین نخ: <span data-smt="'+h.id+'" data-f="s">'+durShort(Date.now()-last)+'</span></small><small>'+uiIcon('💸')+' <span class="num">'+cp(sv.amt)+'</span> تومان نگه داشتی</small></div></div>';
+ else{const v=val(h.id,T),L=smLeft(h,v,T),cap=L.cap,over=L.over>0;
+  body='<div class="smk-c">'+smRing(L.p,over,'<span class="num">'+L.rem+'</span>')+'<div class="smk-ci"><b'+(over?' class="warn"':'')+'>'+(over?'<span class="num">'+L.over+'</span> نخ بیشتر از سقف':'<span class="num">'+L.rem+'</span> نخ مونده از <span class="num">'+cap+'</span>')+'</b><small>امروز <span class="num">'+v+'</span> نخ کشیدی · سقف <span class="num">'+cap+'</span></small><small>از آخرین نخ: <span data-smt="'+h.id+'" data-f="s">'+durShort(Date.now()-last)+'</span></small><small>'+uiIcon('💸')+' <span class="num">'+cp(sv.amt)+'</span> تومان نگه داشتی</small></div></div>';
   acts='<button class="btn smadd" data-smadd="'+h.id+'"><span class="num">+1</span> نخ</button><button class="btn g" data-smsos="'+h.id+'">'+uiIcon('wind')+'هوس کردم</button>'}
  return '<div class="smk'+(s.m==='cut'&&val(h.id,T)>smCap(h,T)?' over':'')+'" style="--c:'+col+'" role="group" aria-label="'+esc(h.n)+'">'+head+body+'<div class="smk-a">'+acts+'</div></div>'}
 /* برگه‌ی جزئیات */
@@ -727,8 +734,8 @@ function smSheet(h){const s=SM(h),T=todayIso(),sv=smSave(h),last=smLast(h),sk=st
   +'<div class="stat"><span class="ic">'+uiIcon('🏆')+'</span><b class="tx">'+durShort(smBest(h))+'</b><span>بهترین رکورد بدون سیگار</span></div></div>'
   +'<div class="two smx"><button class="btn t blk" data-smsos="'+h.id+'">'+uiIcon('wind')+'هوس کردم</button><button class="btn g blk" data-smslip="'+h.id+'">یه نخ کشیدم</button></div>'
   +smHealth(h)}
- else{const v=val(h.id,T),cap=smCap(h,T),over=v>cap,nx=smCapNext(h);
-  x+='<div class="smc">'+smRing(cap?v/cap:(v?1:0),over,'<span class="num" dir="ltr">'+v+'/'+cap+'</span><small>امروز</small>')+'<div class="smk-ci"><b>'+(over?'<span class="num">'+(v-cap)+'</span> نخ بیشتر از سقف امروز':v===cap?'به سقف امروز رسیدی':'<span class="num">'+(cap-v)+'</span> نخ تا سقف امروز')+'</b><small>از آخرین نخ: <span data-smt="'+h.id+'" data-f="s">'+durShort(Date.now()-last)+'</span></small><small>'+(nx?'سقف از '+jl(nx.d)+' می‌شود <span class="num">'+nx.cap+'</span> نخ':s.st>0&&cap===0?'سقف به صفر رسیده؛ وقت ترک کامل است':'سقف ثابت است')+'</small></div></div>'
+ else{const v=val(h.id,T),L=smLeft(h,v,T),cap=L.cap,over=L.over>0,nx=smCapNext(h);
+  x+='<div class="smc">'+smRing(L.p,over,'<span class="num">'+L.rem+'</span><small>نخ مونده</small>')+'<div class="smk-ci"><b'+(over?' class="warn"':'')+'>'+(over?'<span class="num">'+L.over+'</span> نخ بیشتر از سقف':L.rem===0?'سقف امروز پر شد؛ دیگه نکش':'<span class="num">'+L.rem+'</span> نخ مونده از <span class="num">'+cap+'</span>')+'</b><small>امروز <span class="num">'+v+'</span> نخ کشیدی · سقف <span class="num">'+cap+'</span></small><small>از آخرین نخ: <span data-smt="'+h.id+'" data-f="s">'+durShort(Date.now()-last)+'</span></small><small>'+(nx?'سقف از '+jl(nx.d)+' می‌شود <span class="num">'+nx.cap+'</span> نخ':s.st>0&&cap===0?'سقف به صفر رسیده؛ وقت ترک کامل است':'سقف ثابت است')+'</small></div></div>'
   +'<button class="btn blk smadd" data-smadd="'+h.id+'"><span class="num">+1</span> نخ</button>'
   +'<button class="btn t blk" data-smsos="'+h.id+'" style="margin-top:8px">'+uiIcon('wind')+'هوس کردم</button>'
   +'<div class="stats sms"><div class="stat"><span class="ic">'+uiIcon('💸')+'</span><b class="num">'+cp(sv.amt)+'<small>تومان</small></b><span>نگه داشتی، نسبت به روزی '+nf(+s.pd||0)+' نخ</span></div>'
@@ -743,7 +750,7 @@ function smSheet(h){const s=SM(h),T=todayIso(),sv=smSave(h),last=smLast(h),sk=st
 function smRefresh(){if(R.sheet&&R.sheet.t==='log'){const h=H(R.sheet.id);if(h&&SM(h))smSheet(h)}}
 /* +1 نخ با امکان برگرداندن */
 function smAdd(id){const h=H(id),s=SM(h);if(!s)return;const now=Date.now(),d=iso(new Date(now));s.ev=s.ev||[];s.ev.push(now);smPrune(s);const b4=val(id,d),cap=smCap(h,d);setVal(id,d,b4+1);vib();render();smRefresh();
- R.smU={id:id,t:now,d:d};toastAct(b4+1>cap?'ثبت شد · امروز '+(b4+1)+' نخ، سقف '+cap:'ثبت شد · امروز '+(b4+1)+' از '+cap+' نخ','برگردان','data-smundo',5000)}
+ R.smU={id:id,t:now,d:d};toastAct(!smCut(s,d)?'ثبت شد · امروز '+(b4+1)+' نخ':b4+1>cap?'ثبت شد · '+(b4+1-cap)+' نخ بیشتر از سقف':'ثبت شد · '+(cap-b4-1)+' نخ مونده از '+cap,'برگردان','data-smundo',5000)}
 function smUndo(){const u=R.smU;R.smU=null;hideToast();if(!u)return;const h=H(u.id),s=SM(h);if(!s)return;const i=(s.ev||[]).lastIndexOf(u.t);if(i>-1)s.ev.splice(i,1);setVal(u.id,u.d,Math.max(0,val(u.id,u.d)-1));render();smRefresh();toast('برگشت خورد')}
 function smSlip(id){const h=H(id);if(!SM(h))return;askSheet('یه نخ کشیدم','پیش میاد. ثبتش می‌کنیم و شمارنده از همین حالا دوباره شروع می‌شود. بهترین رکوردت و همه‌ی سابقه سر جایش می‌ماند.','ثبت کن',()=>{const s=SM(h),now=Date.now(),d=iso(new Date(now));s.ev=s.ev||[];s.ev.push(now);smPrune(s);setVal(id,d,val(id,d)+1);vib();closeSheet();render();smSheet(h);toast('ثبت شد. از همین حالا دوباره.')})}
 function smSwitch(id){const h=H(id),s=SM(h);if(!s||s.m!=='cut')return;askSheet('رفتن سراغ ترک کامل','از همین لحظه شمارنده‌ی «بدون سیگار» شروع می‌شود. سابقه‌ی کم کردن، پس‌انداز تا امروز و هوس‌های ردشده حفظ می‌شوند.','شروع ترک کامل',()=>{s.pre=(s.pre||0)+smPhase(h,s);s.ce=todayIso();s.m='quit';s.q=Date.now();save();closeSheet();render();smSheet(h);toast('ترک کامل شروع شد')})}
@@ -897,7 +904,7 @@ function shareOut(c,name,title){c.toBlob(b=>{if(!b){toast('ساخت تصویر �
 function shareGo(){const s=R.share;if(!s)return;const f=new File([s.b],s.name,{type:'image/png'});try{navigator.share({files:[f],title:s.title}).catch(e=>{if(!e||e.name!=='AbortError'){dlFile(s.name,s.b,'image/png');toast('تصویر ذخیره شد')}})}catch(e){dlFile(s.name,s.b,'image/png');toast('تصویر ذخیره شد')}}
 /* ---------- csv ---------- */
 function csvQ(s){return '"'+String(s).replace(/"/g,'""')+'"'}
-function exportCsv(){const r=['تاریخ شمسی,تاریخ میلادی,عادت,مقدار,هدف,درصد'];Object.keys(D.logs).sort().forEach(d=>{const j=jp(d);Object.keys(D.logs[d]).forEach(id=>{const h=H(id);if(!h)return;const v=D.logs[d][id];const sm=SM(h);r.push([j[0]+'/'+pad(j[1])+'/'+pad(j[2]),d,csvQ(h.n),v,sm&&smCut(sm,d)?smCap(h,d):h.tg,Math.round((sm?pv(h,v,d):Math.min(1,v/h.tg))*100)].join(','))})});dlFile('habits-'+todayIso()+'.csv','\uFEFF'+r.join('\n'),'text/csv;charset=utf-8');toast('فایل CSV ذخیره شد')}
+function exportCsv(){const r=['تاریخ شمسی,تاریخ میلادی,عادت,مقدار,هدف,درصد'];Object.keys(D.logs).sort().forEach(d=>{const j=jp(d);Object.keys(D.logs[d]).forEach(id=>{const h=H(id);if(!h)return;const v=D.logs[d][id];const sm=SM(h);r.push([j[0]+'/'+pad(j[1])+'/'+pad(j[2]),d,csvQ(h.n),v,h.ty==='bad'?(sm&&smCut(sm,d)?smCap(h,d):0):h.tg,Math.round(pv(h,v,d)*100)].join(','))})});dlFile('habits-'+todayIso()+'.csv','\uFEFF'+r.join('\n'),'text/csv;charset=utf-8');toast('فایل CSV ذخیره شد')}
 function parseCsvLine(l){const o=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'){if(l[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===','){o.push(c);c=''}else c+=ch}o.push(c);return o}
 function importCsv(file){const rd=new FileReader();rd.onload=()=>{const lines=String(rd.result).replace(/^\uFEFF/,'').split(/\r?\n/).filter(Boolean);let ok=0,skip=0;R.noChk=true;
  lines.slice(1).forEach(l=>{const c=parseCsvLine(l),d=(c[1]||'').trim(),h=D.habits.find(x=>x.n===(c[2]||'').trim()),v=num(c[3]);if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&h&&v>=0){setVal(h.id,d,v);ok++}else skip++});
@@ -982,7 +989,7 @@ function vSet(){
  +'<div class="gt">داده‌ها</div><div class="grp">'+sbtn('💾','t','ذخیره‌ی بکاپ','فایل کامل برای نگهداری','data-bk')+sbtn('📥','t','بازیابی از بکاپ','','data-rs')+sbtn('📊','b','خروجی CSV','برای اکسل و گوگل‌شیت','data-csv')+sbtn('📤','b','واردکردن CSV','با همان قالب خروجی','data-csvin')+'</div>'
  +'<div class="gt">پاک‌سازی</div><div class="grp"><button class="rw2 dng" data-wipe="1"><span class="ico r">'+uiIcon('🗑')+'</span><div class="tx"><b>پاک کردن همه‌ی داده‌ها</b><small>این کار برگشت‌پذیر نیست</small></div></button></div>'
  +'<input type="file" id="rsf" accept=".json,application/json" hidden><input type="file" id="csvf" accept=".csv,text/csv" hidden>'
- +'<div class="ver">عادت‌ها · نسخه‌ی <span dir="ltr">1.6.0</span></div>'}
+ +'<div class="ver">عادت‌ها · نسخه‌ی <span dir="ltr">1.6.1</span></div>'}
 if(window.matchMedia)try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if((D.set.mode||'dark')==='auto')applyTheme()})}catch(e){}
 
 
